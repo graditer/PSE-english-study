@@ -1,0 +1,28 @@
+# gamma-study — 앱 안내
+
+Dale's Class(Gamma Month 2) 교재 기반 영어 학습 앱. 공통 규칙은 상위 `../CLAUDE.md`를 따른다.
+
+## 실행
+- 빌드 없는 단일 HTML(`index.html`, 바닐라 JS, CSS 직접 작성).
+- `file://`로 열면 안 된다. `cd gamma-study && python3 -m http.server 8000` → `http://localhost:8000/`.
+
+## 데이터 원칙 (중요)
+- **교재 데이터는 저장소에 올리지 않는다.** `private-data/`에 두고 `.gitignore`로 제외한다(루트 `.gitignore`의 `*/private-data/`).
+- 앱은 데이터를 내장하지 않는다. 사용자가 휴대폰에서 "데이터 불러오기"로 JSON 파일을 한 번 가져오고, 브라우저 IndexedDB(`gamma-study` DB)에 저장한다.
+- 데이터 형식은 `docs/DATA-FORMAT.md` 참고 (작성 예정).
+
+## 저장소 키
+- IndexedDB `gamma-study` › store `data` › key `main`: 불러온 교재 데이터 전체.
+- localStorage 접두사 `gamma:` (진행, 오답, 설정, 테마). 모든 접근은 try/catch로 감싼다(헬퍼 `lsGet/lsSet/lsDel`).
+
+## 기능 (계획 기준)
+- 홈: 단어 / 구문 / Daily Review / 오답노트 4개 메뉴 + 다크 모드 알약.
+- 단어: Flash card + TTS(Web Speech API) + 한글→영어 영작.
+- 구문: 한글 → 영어 영작, 변형 (1)~(4).
+- Daily Review: 5문장 = 1 Day, 총 Day 20 (1~100번). 시작·끝 Day 선택, 순서/랜덤. 한글 번역은 생성본(`generated`).
+- 오답노트: 영작 채점에서 틀리면 자동 추가, 맞히면 제거.
+
+## 작업 규칙
+- 모바일 우선(390px·360px, 가로 넘침 없음, 터치 44px 이상).
+- 교재 원문(`en`, `ko`)은 그대로 보존한다. 생성한 한글에는 `generated: true`를 붙인다.
+- 원본 오타를 고치면 `note`에 원문과 수정 내용을 적는다.

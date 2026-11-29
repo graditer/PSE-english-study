@@ -7,3 +7,6 @@ node_modules/
 # 임시 파일
 *.log
 .*-tmp.js
+
+# 교재 원본·추출 데이터 (업로드 안 함)
+*/private-data/

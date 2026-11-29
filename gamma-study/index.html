@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamma Study</title>
+<script>
+  // 다크 모드 깜빡임 방지: 저장된 테마를 먼저 적용한다.
+  (function () {
+    try {
+      if (localStorage.getItem('gamma:theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch (e) { /* 저장소 접근 불가 시 라이트 모드 */ }
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #e2e2dd;
+    --accent: #2f6f4f; --accent-fg: #ffffff; --warn: #a14a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --warn: #d9825f; }
+  }
+  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --warn: #d9825f; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; line-height: 1.5; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  button { font: inherit; cursor: pointer; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+  .title { font-size: 20px; font-weight: 700; margin: 8px 0 16px; word-break: keep-all; }
+  .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .menu { display: block; width: 100%; text-align: left; min-height: 56px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); margin-bottom: 10px; }
+  .menu strong { display: block; font-size: 16px; }
+  .menu span { color: var(--muted); font-size: 13px; }
+  .menu[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .muted { color: var(--muted); font-size: 14px; word-break: keep-all; }
+  .warn { color: var(--warn); font-size: 14px; word-break: keep-all; }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type="file"] { max-width: 100%; }
+  .status { min-height: 1.5em; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <span class="muted">Gamma Study</span>
+    <button id="theme-toggle" class="pill" role="switch" aria-checked="false">🌙 다크</button>
+  </header>
+
+  <h1 class="title">Gamma Study</h1>
+
+  <!-- 데이터 없음: 불러오기 안내 -->
+  <section id="import-view" class="card hidden">
+    <p><strong>교재 데이터를 불러와 주세요.</strong></p>
+    <p class="muted">데이터 파일(JSON)은 저장소에 없습니다. 컴퓨터에서 받은 파일을 이 휴대폰으로 옮긴 뒤 아래에서 선택하면, 이 기기에 한 번 저장됩니다.</p>
+    <div class="row" style="margin-top:12px">
+      <input id="file-input" type="file" accept="application/json,.json">
+    </div>
+    <div id="import-status" class="status muted" role="status"></div>
+  </section>
+
+  <!-- 데이터 있음: 홈 메뉴 -->
+  <section id="home-view" class="hidden">
+    <button class="menu" data-go="vocab" disabled><strong>단어</strong><span>Flash card · 음성 · 영작</span></button>
+    <button class="menu" data-go="phrase" disabled><strong>구문</strong><span>한글 → 영어 영작 (1)~(4)</span></button>
+    <button class="menu" data-go="review" disabled><strong>Daily Review</strong><span>Day 범위 선택 · 순서/랜덤</span></button>
+    <button class="menu" data-go="wrong" disabled><strong>오답노트</strong><span>틀린 문제 다시 연습</span></button>
+    <div class="card">
+      <div class="muted" id="data-summary"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="reimport" class="btn">데이터 다시 불러오기</button>
+        <button id="clear-data" class="btn">데이터 지우기</button>
+      </div>
+    </div>
+    <p class="muted">학습 기능은 다음 단계에서 추가됩니다.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---- 저장소 헬퍼 (모든 접근은 try/catch) ----
+  var LS_PREFIX = 'gamma:';
+  function lsGet(key) { try { return localStorage.getItem(LS_PREFIX + key); } catch (e) { return null; } }
+  function lsSet(key, val) { try { localStorage.setItem(LS_PREFIX + key, val); } catch (e) { /* 무시 */ } }
+
+  var DB_NAME = 'gamma-study';
+  var STORE = 'data';
+  var DATA_KEY = 'main';
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore(STORE); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function dbGet() {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = db.transaction(STORE, 'readonly').objectStore(STORE).get(DATA_KEY);
+        req.onsuccess = function () { db.close(); resolve(req.result || null); };
+        req.onerror = function () { db.close(); reject(req.error); };
+      });
+    });
+  }
+  function dbPut(value) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(value, DATA_KEY);
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error); };
+      });
+    });
+  }
+  function dbDelete() {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(DATA_KEY);
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error); };
+      });
+    });
+  }
+
+  // ---- 데이터 검증 ----
+  // 기대 형식: { version, days: [ { day, feeling, vocab, phrases, review? } ], review: [ { n, day, en, ko, generated } ] }
+  // 세부 형식은 docs/DATA-FORMAT.md에서 확정한다. 지금은 최소 구조만 확인한다.
+  function validateData(data) {
+    if (!data || typeof data !== 'object') return '파일 형식이 올바르지 않습니다.';
+    if (!Array.isArray(data.days) || data.days.length === 0) return 'days 목록이 없습니다.';
+    return null;
+  }
+  function summarize(data) {
+    var v = 0, p = 0;
+    data.days.forEach(function (d) {
+      v += (d.vocab || []).length;
+      p += (d.phrases || []).length;
+    });
+    var r = (data.review || []).length;
+    return 'Day ' + data.days.length + '개 · 단어 ' + v + ' · 구문 ' + p + ' · Review ' + r + '문장';
+  }
+
+  // ---- 화면 ----
+  var el = {
+    importView: document.getElementById('import-view'),
+    homeView: document.getElementById('home-view'),
+    fileInput: document.getElementById('file-input'),
+    importStatus: document.getElementById('import-status'),
+    summary: document.getElementById('data-summary'),
+    reimport: document.getElementById('reimport'),
+    clear: document.getElementById('clear-data'),
+    themeBtn: document.getElementById('theme-toggle')
+  };
+  var state = { data: null };
+
+  function showImport(msg) {
+    el.importView.classList.remove('hidden');
+    el.homeView.classList.add('hidden');
+    el.importStatus.textContent = msg || '';
+  }
+  function showHome() {
+    el.importView.classList.add('hidden');
+    el.homeView.classList.remove('hidden');
+    el.summary.textContent = summarize(state.data) + ' (이 기기에 저장됨)';
+    document.querySelectorAll('.menu[data-go]').forEach(function (b) { b.disabled = true; });
+    // 학습 화면은 다음 단계에서 활성화한다.
+  }
+
+  el.fileInput.addEventListener('change', function () {
+    var file = el.fileInput.files && el.fileInput.files[0];
+    if (!file) return;
+    el.importStatus.textContent = '불러오는 중…';
+    file.text().then(function (txt) {
+      var data = JSON.parse(txt);
+      var err = validateData(data);
+      if (err) throw new Error(err);
+      return dbPut(data).then(function () { return data; });
+    }).then(function (data) {
+      state.data = data;
+      showHome();
+    }).catch(function (e) {
+      showImport('불러오지 못했습니다: ' + (e && e.message ? e.message : e));
+    });
+  });
+
+  el.reimport.addEventListener('click', function () {
+    showImport('새 파일을 선택하면 기존 데이터를 덮어씁니다.');
+  });
+
+  el.clear.addEventListener('click', function () {
+    if (!confirm('이 기기의 교재 데이터를 지울까요? 다시 불러와야 합니다.')) return;
+    dbDelete().then(function () {
+      state.data = null;
+      showImport('데이터를 지웠습니다.');
+    }).catch(function (e) {
+      alert('지우지 못했습니다: ' + e);
+    });
+  });
+
+  // ---- 다크 모드 ----
+  function isDark() {
+    var attr = document.documentElement.dataset.theme;
+    if (attr) return attr === 'dark';
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function renderTheme() {
+    var on = isDark();
+    el.themeBtn.textContent = on ? '☀️ 라이트' : '🌙 다크';
+    el.themeBtn.setAttribute('aria-checked', String(on));
+  }
+  el.themeBtn.addEventListener('click', function () {
+    var next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    lsSet('theme', next);
+    renderTheme();
+  });
+
+  // ---- 시작 ----
+  renderTheme();
+  dbGet().then(function (data) {
+    if (data && !validateData(data)) {
+      state.data = data;
+      showHome();
+    } else {
+      showImport('');
+    }
+  }).catch(function () {
+    // 저장소를 열 수 없는 환경(사생활 보호 모드 등): 불러오기 화면만 보여준다.
+    showImport('이 브라우저에서는 데이터를 저장할 수 없습니다. 일반 모드에서 열어 주세요.');
+  });
+})();
+</script>
+</body>
+</html>
