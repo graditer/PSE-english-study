@@ -68,6 +68,13 @@
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
   .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
+  .wrong-day { margin-bottom: 10px; }
+  .day-row { display: flex; gap: 8px; align-items: stretch; }
+  .day-row .day-btn { flex: 1; margin-bottom: 0; }
+  .day-row .btn { min-width: 96px; }
+  .day-body { border: 1px solid var(--line); border-top: none; border-radius: 0 0 10px 10px; padding: 4px 14px 12px; background: var(--card); margin-top: -4px; }
+  .day-body .actions { margin-top: 10px; }
+  .guide { font-size: 14px; color: var(--muted); margin: 0 0 12px; word-break: keep-all; line-height: 1.6; }
   .wrong-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .wrong-item label { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
   .wrong-item .txt { flex: 1; word-break: break-word; }
@@ -202,15 +209,8 @@
       <button class="btn" data-sec="pattern">구문</button>
       <button class="btn" data-sec="review">Daily Review</button>
     </div>
+    <p class="guide">Day 이름을 누르면 틀린 문항 목록이 펼쳐집니다. 목록을 보지 않고 바로 풀려면 <strong>바로 풀기</strong>를 누르세요.</p>
     <div id="wrong-days"></div>
-    <div id="wrong-detail" class="card hidden">
-      <h2 id="wrong-title" style="font-size:17px;margin:0 0 8px"></h2>
-      <div id="wrong-list"></div>
-      <div class="actions">
-        <button id="wrong-study" class="btn primary">다시 풀기</button>
-        <button id="wrong-delete" class="btn">선택 삭제</button>
-        <button id="wrong-clear" class="btn">전체 비우기</button>
-      </div>
     </div>
     <div class="card">
       <p class="muted" style="margin:0 0 8px">전체 오답을 CSV 파일로 저장합니다. 엑셀이나 구글 시트에서 바로 열 수 있습니다.</p>
@@ -668,10 +668,8 @@
 
   function showWrong() {
     if (!state.wrongSec) state.wrongSec = 'vocab';
-    state.wrongDay = null;
     renderWrongTabs();
     renderWrongDays();
-    $('wrong-detail').classList.add('hidden');
     $('wrong-status').textContent = '';
     setView('wrong-view');
   }
@@ -695,25 +693,49 @@
     }
     var lf = dayLabel(SECTION_BOOK[sec]);
     days.forEach(function (d) {
-      var b = document.createElement('button');
-      b.className = 'day-btn';
-      b.textContent = lf(Number(d));
-      var c = document.createElement('span');
-      c.className = 'muted';
-      c.textContent = w[d].length + '문항';
-      b.appendChild(c);
-      b.addEventListener('click', function () { openWrongDay(d); });
-      box.appendChild(b);
+      var wrap = document.createElement('div');
+      wrap.className = 'wrong-day';
+
+      var row = document.createElement('div');
+      row.className = 'day-row';
+
+      var toggle = document.createElement('button');
+      toggle.className = 'day-btn';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.textContent = '▾ ' + lf(Number(d));
+      var cnt = document.createElement('span');
+      cnt.className = 'muted';
+      cnt.textContent = w[d].length + '문항';
+      toggle.appendChild(cnt);
+
+      var go = document.createElement('button');
+      go.className = 'btn primary';
+      go.textContent = '바로 풀기';
+      go.addEventListener('click', function () { startWrongStudy(sec, d); });
+
+      row.appendChild(toggle);
+      row.appendChild(go);
+      wrap.appendChild(row);
+
+      var body = document.createElement('div');
+      body.className = 'day-body hidden';
+      wrap.appendChild(body);
+
+      toggle.addEventListener('click', function () {
+        var open = body.classList.contains('hidden');
+        if (open) buildWrongBody(body, sec, d);
+        body.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.firstChild.textContent = (open ? '▴ ' : '▾ ') + lf(Number(d));
+      });
+
+      box.appendChild(wrap);
     });
   }
-  function openWrongDay(day) {
-    state.wrongDay = day;
-    var sec = state.wrongSec;
+  function buildWrongBody(body, sec, day) {
     var ids = (loadWrong()[sec] || {})[day] || [];
     var map = itemById();
-    var list = $('wrong-list');
-    list.innerHTML = '';
-    $('wrong-title').textContent = SECTION_LABEL[sec] + ' · ' + dayLabel(SECTION_BOOK[sec])(Number(day)) + ' · ' + ids.length + '문항';
+    body.innerHTML = '';
     ids.forEach(function (id) {
       var x = map[id];
       if (!x) return;
@@ -729,13 +751,21 @@
       var en = document.createElement('div'); en.className = 'en'; en.textContent = x.en;
       txt.appendChild(ko); txt.appendChild(en);
       row.appendChild(lab); row.appendChild(txt);
-      list.appendChild(row);
+      body.appendChild(row);
     });
-    $('wrong-detail').classList.remove('hidden');
-    $('wrong-status').textContent = '';
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+    var del = document.createElement('button');
+    del.className = 'btn'; del.textContent = '선택 삭제';
+    del.addEventListener('click', function () { deleteSelectedWrong(body, sec, day); });
+    var clr = document.createElement('button');
+    clr.className = 'btn'; clr.textContent = '이 Day 전체 비우기';
+    clr.addEventListener('click', function () { clearWrongDay(sec, day); });
+    actions.appendChild(del);
+    actions.appendChild(clr);
+    body.appendChild(actions);
   }
-  function startWrongStudy() {
-    var sec = state.wrongSec, day = state.wrongDay;
+  function startWrongStudy(sec, day) {
     var ids = (loadWrong()[sec] || {})[day] || [];
     var map = itemById();
     var items = ids.map(function (id) { return map[id]; }).filter(Boolean);
@@ -747,25 +777,24 @@
     showItem();
     setView('study-view');
   }
-  function deleteSelectedWrong() {
-    var checked = Array.prototype.slice.call(document.querySelectorAll('#wrong-list input:checked')).map(function (c) { return c.value; });
+  function deleteSelectedWrong(body, sec, day) {
+    var checked = Array.prototype.slice.call(body.querySelectorAll('input:checked')).map(function (c) { return c.value; });
     if (!checked.length) { $('wrong-status').textContent = '삭제할 문항을 선택하세요.'; return; }
-    var w = loadWrong(), sec = state.wrongSec, day = state.wrongDay;
+    var w = loadWrong();
     w[sec][day] = (w[sec][day] || []).filter(function (id) { return checked.indexOf(id) === -1; });
     if (!w[sec][day].length) delete w[sec][day];
     saveWrong(w);
-    if (w[sec][day] === undefined) { renderWrongDays(); $('wrong-detail').classList.add('hidden'); }
-    else openWrongDay(day);
+    renderWrongDays();
     $('wrong-status').textContent = checked.length + '문항을 삭제했습니다.';
   }
-  function clearWrongDay() {
+  function clearWrongDay(sec, day) {
     if (!confirm('이 Day의 오답을 모두 지울까요?')) return;
-    var w = loadWrong(), sec = state.wrongSec, day = state.wrongDay;
+    var w = loadWrong();
     if (w[sec]) delete w[sec][day];
     saveWrong(w);
     renderWrongDays();
-    $('wrong-detail').classList.add('hidden');
   }
+
   // CSV: 엑셀·구글 시트에서 열 수 있도록 UTF-8 BOM을 붙인다
   function csvCell(v) {
     var t = String(v == null ? '' : v);
@@ -795,9 +824,13 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     $('wrong-status').textContent = (rows.length - 1) + '문항을 내보냈습니다.';
   }
-  $('wrong-study').addEventListener('click', startWrongStudy);
-  $('wrong-delete').addEventListener('click', deleteSelectedWrong);
-  $('wrong-clear').addEventListener('click', clearWrongDay);
+  document.querySelectorAll('#wrong-view [data-sec]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.wrongSec = this.getAttribute('data-sec');
+      renderWrongTabs();
+      renderWrongDays();
+    });
+  });
   $('wrong-export').addEventListener('click', exportWrong);
 
   function finish() {
