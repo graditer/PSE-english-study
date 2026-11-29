@@ -531,7 +531,7 @@
     state.mode = modeKey;
     $('setup-title').textContent = m.title + ' 설정';
     $('setup-status').textContent = '';
-    $('style-field').classList.toggle('hidden', modeKey !== 'vocab' && modeKey !== 'pattern');
+    $('style-field').classList.toggle('hidden', modeKey === 'review' ? false : (modeKey !== 'vocab' && modeKey !== 'pattern'));
     $('style-select').value = 'write';
     $('scope-select').value = 'single';
     applyScope();
@@ -614,7 +614,7 @@
     startSession();
   });
 
-  function isFlashMode() { return state.mode === 'vocab' || state.mode === 'pattern'; }
+  function isFlashMode() { return state.mode === 'vocab' || state.mode === 'pattern' || state.mode === 'review'; }
   function startSession() {
     if (isFlashMode() && state.scope.style === 'flash') {
       state.idx = 0;
@@ -724,7 +724,6 @@
     $('flash-tap').classList.toggle('hidden', on);
     $('flash-alts').classList.toggle('hidden', !on || !$('flash-alts').textContent);
     $('flash-speak').classList.toggle('hidden', !on || !TTS_OK);
-    if (on) speak(item.en);
   }
   function flipFlash() {
     var revealed = !$('flash-back').classList.contains('hidden');
