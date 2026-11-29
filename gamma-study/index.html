@@ -471,10 +471,10 @@
   }
   function resumeProgress(sec) {
     var p = loadProgress(sec);
-    if (!p) return renderResume();
+    if (!p) return;
     var map = itemById();
     var items = p.ids.map(function (id) { return map[id]; }).filter(Boolean);
-    if (!items.length) { clearProgress(sec); return renderResume(); }
+    if (!items.length) { clearProgress(sec); return renderSetupResume(sec); }
     state.items = items;
     state.idx = Math.min(p.idx, items.length - 1);
     state.correct = p.correct || 0;
