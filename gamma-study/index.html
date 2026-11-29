@@ -94,8 +94,11 @@
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
   .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
   #study-banner, #flash-banner { text-align: center; }
-  .start-row { display: flex; gap: 10px; }
-  .start-row .btn { flex: 1 1 0; min-width: 0; }
+  .start-row { display: flex; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--navy); }
+  .start-row .btn { min-width: 0; }
+  .start-row #setup-resume-btn { flex: 7 1 0; }
+  .start-row #start-btn { flex: 3 1 0; }
+  .wrong-entry { width: 100%; margin-top: 16px; border: 2px solid var(--navy); color: var(--navy); font-weight: 600; min-height: 48px; }
   .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -177,8 +180,10 @@
       <button class="btn" data-order="rand">랜덤</button>
     </div>
 
-    <div class="start-row" style="margin-top:14px">
-      <button id="setup-resume-btn" class="btn big hidden">이어서 진행하기</button>
+    <button id="wrong-btn" class="btn wrong-entry">오답노트 보기</button>
+
+    <div class="start-row">
+      <button id="setup-resume-btn" class="btn primary big hidden">이어서 진행하기</button>
       <button id="start-btn" class="btn primary big">시작하기</button>
     </div>
     <div id="setup-status" class="status muted" role="status"></div>
@@ -188,9 +193,6 @@
     <select id="style-select" class="hidden"><option value="write">영작</option><option value="flash" selected>Flash card</option></select>
     <select id="order-select" class="hidden"><option value="seq">순서대로</option><option value="rand">랜덤</option></select>
 
-    <div style="margin-top:20px">
-      <button id="wrong-btn" class="btn" style="width:100%">오답노트</button>
-    </div>
     <div class="card" style="margin-top:14px">
       <div class="muted" id="data-summary"></div>
       <div class="row" style="margin-top:8px">
