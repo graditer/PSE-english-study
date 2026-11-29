@@ -44,7 +44,9 @@ async function loadData(page, data) {
 const visible = (page, sel) => page.isVisible(sel);
 // 학습 화면에서만 '← 홈'을 누른다 (홈에서는 버튼이 숨겨짐)
 async function goHome(page) {
-  if (await page.isVisible('#home-btn')) await page.click('#home-btn');
+  for (const sel of ['#study-close', '#flash-close', '#home-btn']) {
+    if (await page.isVisible(sel)) { await page.click(sel); break; }
+  }
   await page.waitForSelector('#home-view:not(.hidden)');
 }
 // 숨김 선택 상자에 값을 넣고 change를 발생시킨다 (화면의 선택 버튼이 하는 일과 같다)

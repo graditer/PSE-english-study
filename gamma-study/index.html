@@ -15,12 +15,12 @@
 <style>
   :root {
     --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #e2e2dd;
-    --accent: #1e2c8a; --accent-fg: #ffffff; --navy: #1e2c8a; --ok: #2f6f4f; --bad: #a14a2a;
+    --accent: #1e2c8a; --accent-fg: #ffffff; --navy: #1e2c8a; --ok: #2f6f4f; --bad: #a14a2a; --banner: #eaeeff; --sound: #f5b301;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; }
+    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; --banner: #1f2452; --sound: #f5b301; }
   }
-  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; }
+  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; --banner: #1f2452; --sound: #f5b301; }
 
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -77,6 +77,18 @@
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
   .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
   .day-sel { flex: 1; min-width: 0; }
+  .study-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .study-top .bar { flex: 1; margin-bottom: 0; }
+  .study-top .progress { margin: 0; white-space: nowrap; font-size: 14px; }
+  .close-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--card); color: var(--fg); font-size: 18px; flex: none; }
+  .banner { background: var(--banner); color: var(--navy); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin-bottom: 14px; word-break: keep-all; }
+  .study-card { border-radius: 18px; padding: 24px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+  .answer-input { min-height: 56px; font-size: 18px; border-radius: 14px; }
+  .sound-btn { width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--sound); color: #1d1d1b; font-size: 22px; flex: none; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+  .sound-btn.hidden { display: none !important; }
+  .actions { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; align-items: center; }
+  .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
+  .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
   .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -186,10 +198,14 @@
 
   <!-- 4) 학습 -->
   <section id="study-view" class="hidden">
-    <div class="progress" id="progress-text"></div>
-    <div class="bar"><div id="bar-fill"></div></div>
+    <div class="study-top">
+      <button id="study-close" class="close-btn" aria-label="홈으로">✕</button>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <div class="progress" id="progress-text"></div>
+    </div>
+    <div class="banner" id="study-banner"></div>
 
-    <div class="card">
+    <div class="card study-card">
       <div class="muted hidden" id="prompt-context" style="margin-bottom:8px;word-break:break-word"></div>
       <div class="emoji hidden" id="prompt-emoji" aria-hidden="true"></div>
       <div class="prompt" id="prompt-ko"></div>
@@ -203,7 +219,7 @@
 
       <div class="actions">
         <button id="check-btn" class="btn primary">확인</button>
-        <button id="speak-btn" class="btn hidden" aria-label="영어 듣기">🔊 듣기</button>
+        <button id="speak-btn" class="sound-btn hidden" aria-label="영어 듣기">🔊</button>
         <button id="next-btn" class="btn hidden">다음</button>
       </div>
     </div>
@@ -211,8 +227,12 @@
 
   <!-- 4-2) Flash card -->
   <section id="flash-view" class="hidden">
-    <div class="progress" id="flash-progress"></div>
-    <div class="bar"><div id="flash-bar"></div></div>
+    <div class="study-top">
+      <button id="flash-close" class="close-btn" aria-label="홈으로">✕</button>
+      <div class="bar"><div id="flash-bar"></div></div>
+      <div class="progress" id="flash-progress"></div>
+    </div>
+    <div class="banner" id="flash-banner">카드를 눌러 영어를 확인해 보세요</div>
     <div class="flash-card" id="flash-card" role="button" tabindex="0" aria-label="카드 뒤집기">
       <div class="muted hidden" id="flash-context" style="margin-bottom:8px;word-break:break-word"></div>
       <div class="emoji hidden" id="flash-emoji" aria-hidden="true"></div>
@@ -222,7 +242,7 @@
       <div class="tap" id="flash-tap">카드를 누르면 영어가 보입니다</div>
     </div>
     <div class="actions">
-      <button id="flash-speak" class="btn hidden" aria-label="영어 듣기">🔊 듣기</button>
+      <button id="flash-speak" class="sound-btn hidden" aria-label="영어 듣기">🔊</button>
       <button id="flash-next" class="btn primary">다음</button>
     </div>
   </section>
@@ -379,6 +399,7 @@
     });
     $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
     $('style-toggle').classList.toggle('hidden', name !== 'home-view');
+    document.querySelector('header.top').classList.toggle('hidden', name === 'study-view' || name === 'flash-view');
   }
 
   function countByKind(items) {
@@ -648,6 +669,7 @@
     $('bar-fill').style.width = ((n - 1) / total * 100) + '%';
 
     // 프롬프트
+    $('study-banner').textContent = item.context ? '앞 말에 맞춰 영어로 답해 보세요' : '한글 뜻을 보고 영어로 써 보세요';
     setEmoji($('prompt-emoji'), item.emoji);
     var ctx = $('prompt-context');
     if (item.context) { ctx.textContent = item.context_role + ': ' + item.context; ctx.classList.remove('hidden'); }
@@ -991,6 +1013,8 @@
   });
   function goHome() { if (state.data) showHome(); else showImport(''); }
   $('home-btn').addEventListener('click', goHome);
+  $('study-close').addEventListener('click', goHome);
+  $('flash-close').addEventListener('click', goHome);
   $('home-btn2').addEventListener('click', goHome);
   $('again-btn').addEventListener('click', function () {
     var s = state.scope;
