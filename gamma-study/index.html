@@ -110,10 +110,17 @@
       <select id="type-select"></select>
     </div>
     <div class="field">
-      <label for="day-from">시작 Day</label>
-      <select id="day-from"></select>
+      <label for="scope-select">범위</label>
+      <select id="scope-select">
+        <option value="single">단일 Day</option>
+        <option value="range">기간 (여러 Day)</option>
+      </select>
     </div>
     <div class="field">
+      <label id="day-from-label" for="day-from">Day</label>
+      <select id="day-from"></select>
+    </div>
+    <div class="field hidden" id="day-to-field">
       <label for="day-to">끝 Day</label>
       <select id="day-to"></select>
     </div>
@@ -372,6 +379,17 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
+  function applyScope() {
+    var single = $('scope-select').value === 'single';
+    $('day-to-field').classList.toggle('hidden', single);
+    $('day-from-label').textContent = single ? 'Day' : '시작 Day';
+    if (single) $('day-to').value = $('day-from').value;
+  }
+  $('scope-select').addEventListener('change', applyScope);
+  $('day-from').addEventListener('change', function () {
+    if ($('scope-select').value === 'single') $('day-to').value = this.value;
+  });
+
   function openSetup(modeKey) {
     var m = MODES[modeKey];
     state.mode = modeKey;
@@ -379,6 +397,8 @@
     $('setup-status').textContent = '';
     $('style-field').classList.toggle('hidden', modeKey !== 'vocab');
     $('style-select').value = 'write';
+    $('scope-select').value = 'single';
+    applyScope();
     if (m.types) {
       $('type-field').classList.remove('hidden');
       fillSelect($('type-select'), m.types.map(function (t) { return t.value; }), function (v) {
@@ -409,7 +429,8 @@
 
   function buildPool() {
     var m = MODES[state.mode];
-    var from = Number($('day-from').value), to = Number($('day-to').value);
+    var from = Number($('day-from').value);
+    var to = $('scope-select').value === 'single' ? from : Number($('day-to').value);
     var kinds = m.kinds;
     if (m.types) {
       var t = m.types.filter(function (x) { return x.value === $('type-select').value; })[0];
@@ -435,7 +456,7 @@
     state.items = pool;
     state.idx = 0;
     state.correct = 0;
-    state.scope = { mode: state.mode, from: $('day-from').value, to: $('day-to').value, type: $('type-select').value, order: $('order-select').value, style: $('style-select').value };
+    state.scope = { mode: state.mode, scope: $('scope-select').value, from: $('day-from').value, type: $('type-select').value, order: $('order-select').value, style: $('style-select').value };
     startSession();
   });
 
