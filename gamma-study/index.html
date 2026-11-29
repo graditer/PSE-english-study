@@ -32,7 +32,7 @@
   button, select, input, textarea { font: inherit; }
   button { cursor: pointer; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
-  .app-title { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 16px; word-break: keep-all; color: var(--navy); }
+  .app-title { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin: var(--gap) 0 var(--gap); word-break: keep-all; color: var(--navy); }
   /* 'PSE - The' 아래에만 그라데이션 밑줄: 진하게 시작해 오른쪽으로 갈수록 옅어진다 */
   .app-org { position: relative; display: inline-block; padding-bottom: 8px; }
   .app-org::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--navy) 0%, rgba(30,44,138,0) 100%); }
