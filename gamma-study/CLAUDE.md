@@ -2,6 +2,8 @@
 
 Dale's Class(Gamma Month 2) 교재 기반 영어 학습 앱. 공통 규칙은 상위 `../CLAUDE.md`를 따른다.
 
+> 새 대화를 시작하거나 맥락이 줄어든 뒤에는 **`docs/HANDOFF.md`를 먼저 읽는다.** 확정된 결정과 남은 작업의 원본 기록이다.
+
 ## 실행
 - 빌드 없는 단일 HTML(`index.html`, 바닐라 JS, CSS 직접 작성).
 - `file://`로 열면 안 된다. `cd gamma-study && python3 -m http.server 8000` → `http://localhost:8000/`.
