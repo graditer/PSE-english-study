@@ -595,7 +595,12 @@
     mark('seg-section', 'data-section', state.mode);
     $('style-toggle').setAttribute('aria-checked', String($('style-select').value === 'write'));
     mark('seg-scope', 'data-scope', $('scope-select').value);
-    $('style-label').textContent = $('style-select').value === 'write' ? '영작' : '플래시';
+    var isWrite = $('style-select').value === 'write';
+    $('style-label').textContent = isWrite ? '영작' : '플래시';
+    // 영작은 연필(가로 뒤집기), 플래시는 카드 묶음
+    var icon = document.querySelector('#style-toggle .style-icon');
+    icon.textContent = isWrite ? '✏️' : '🗂️';
+    icon.style.transform = isWrite ? '' : 'none';
     mark('seg-order', 'data-order', $('order-select').value);
   }
   function bindChoices() {
