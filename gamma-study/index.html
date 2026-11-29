@@ -313,11 +313,28 @@
 
   // ---- 음성(TTS): 브라우저 Web Speech API. 지원하지 않으면 버튼을 숨긴다 ----
   var TTS_OK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  // 미국식 음성 중 자연스럽다고 알려진 이름을 우선한다 (기기마다 설치 여부가 다름)
+  var PREFERRED_VOICES = ['Samantha', 'Ava', 'Allison', 'Zoe', 'Susan', 'Nicky', 'Aria', 'Jenny', 'Google US English'];
+  function voiceScore(v) {
+    var name = v.name || '';
+    var score = 0;
+    if (/^en[-_]US/i.test(v.lang)) score += 10;
+    else if (/^en/i.test(v.lang)) score += 3;
+    PREFERRED_VOICES.forEach(function (n, i) {
+      if (name.indexOf(n) !== -1) score += 50 - i;
+    });
+    if (/enhanced|premium/i.test(name)) score += 20; // iOS 고품질 음성
+    if (v.localService === false) score += 5; // 네트워크 음성은 보통 더 자연스럽다
+    return score;
+  }
   function pickEnglishVoice() {
     var voices = window.speechSynthesis.getVoices() || [];
-    var us = voices.filter(function (v) { return /^en[-_]US/i.test(v.lang); });
-    var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
-    return us[0] || en[0] || null;
+    var best = null, bestScore = 0;
+    voices.forEach(function (v) {
+      var sc = voiceScore(v);
+      if (sc > bestScore) { best = v; bestScore = sc; }
+    });
+    return best;
   }
   function speak(text) {
     if (!TTS_OK || !text) return;
@@ -325,7 +342,7 @@
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-US';
-      u.rate = 0.9;
+      u.rate = 0.88;
       var v = pickEnglishVoice();
       if (v) u.voice = v;
       window.speechSynthesis.speak(u);
