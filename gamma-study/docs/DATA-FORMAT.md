@@ -85,8 +85,7 @@
 
 **아직 넣지 않은 것:** ④(Delta Review 한 줄 쌍), 느낌 표현, Expressions. 원시 데이터는 `private-data/phrases-raw.json`에 있다.
 
-## 힌트
+## 학습주제
 
-- 힌트 방식은 주소 값 `?hint=`로 바꾼다 (`none` / `day` / `day-frame`). 배포 전 하나를 고르고 나머지는 지운다.
-- `day`: 교재의 Day별 `학습주제` 문구 (원문)
-- `day-frame`: `day` + 구문 ①의 유형 틀 힌트 (생성)
+- `private-data/gamma-data.json`의 `topics`에 Day별 학습주제(원문)를 둔다. 설정 화면의 Day 선택 목록에 표시하는 용도다.
+- 학습 중 힌트는 제공하지 않는다 (효과가 없어 제거).

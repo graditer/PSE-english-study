@@ -15,12 +15,12 @@
 <style>
   :root {
     --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #e2e2dd;
-    --accent: #2f6f4f; --accent-fg: #ffffff; --ok: #2f6f4f; --bad: #a14a2a; --hint: #b78a12;
+    --accent: #2f6f4f; --accent-fg: #ffffff; --ok: #2f6f4f; --bad: #a14a2a;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; --hint: #e0b84a; }
+    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; }
   }
-  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; --hint: #e0b84a; }
+  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; }
 
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; line-height: 1.5; }
@@ -37,7 +37,6 @@
   .menu[disabled] { opacity: .5; cursor: not-allowed; }
   .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
   .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-  .btn.hint { color: var(--hint); border-color: var(--hint); }
   .btn:disabled { opacity: .4; }
   .muted { color: var(--muted); font-size: 14px; word-break: keep-all; }
   .hidden { display: none !important; }
@@ -52,8 +51,6 @@
   .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
   .prompt { font-size: 19px; font-weight: 600; word-break: keep-all; line-height: 1.6; }
   .prompt-alt { font-size: 16px; color: var(--muted); margin-top: 6px; word-break: keep-all; }
-  .frame { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; margin-bottom: 8px; }
-  .hint-box { margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px dashed var(--hint); color: var(--fg); font-size: 14px; word-break: keep-all; }
   .answer { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
   .answer.ok { border-color: var(--ok); }
   .answer.bad { border-color: var(--bad); }
@@ -135,14 +132,8 @@
     <div class="bar"><div id="bar-fill"></div></div>
 
     <div class="card">
-      <span class="frame hidden" id="frame-label"></span>
       <div class="prompt" id="prompt-ko"></div>
       <div class="prompt-alt hidden" id="prompt-alt"></div>
-
-      <div class="row" style="margin-top:12px">
-        <button id="hint-btn" class="btn hint hidden">💡 힌트</button>
-      </div>
-      <div id="hint-box" class="hint-box hidden"></div>
 
       <div style="margin-top:12px">
         <textarea id="answer-input" class="answer-input" placeholder="영어로 입력하세요" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
@@ -218,22 +209,6 @@
       });
     });
   }
-
-  // ---- 힌트 방식: 주소 ?hint=none | day | day-frame (배포 전 하나로 확정) ----
-  var HINT_MODE = (function () {
-    var m = /[?&]hint=([^&]+)/.exec(location.search);
-    var v = m ? decodeURIComponent(m[1]) : 'day';
-    return ['none', 'day', 'day-frame'].indexOf(v) === -1 ? 'day' : v;
-  })();
-
-  // 구문 ①의 유형 틀 힌트 (생성 문구)
-  var FRAME_HINT = {
-    statement: '평서문: 주어 + 동사를 그대로 씁니다.',
-    question: '의문문: 조동사(Do/Does/Is/Are/Will…)를 주어 앞으로 보냅니다.',
-    negative: '부정문: not(n\'t)을 조동사 뒤에 붙입니다.',
-    negative_question: '부정 의문문: 조동사 + n\'t + 주어 순서로 씁니다.'
-  };
-  var FRAME_LABEL = { statement: '평서', question: '의문', negative: '부정', negative_question: '부정 의문' };
 
   // ---- 정규화·채점 ----
   function normalize(s) {
@@ -445,22 +420,6 @@
     if (item.ko_alt) { alt.textContent = '또는: ' + item.ko_alt; alt.classList.remove('hidden'); }
     else { alt.textContent = ''; alt.classList.add('hidden'); }
 
-    // 구문 ① 유형 표시
-    var fl = $('frame-label');
-    if (item.frame) { fl.textContent = FRAME_LABEL[item.frame]; fl.classList.remove('hidden'); }
-    else { fl.classList.add('hidden'); }
-
-    // 힌트
-    var hintBtn = $('hint-btn'), hintBox = $('hint-box');
-    hintBox.classList.add('hidden');
-    hintBox.textContent = '';
-    if (HINT_MODE === 'none') {
-      hintBtn.classList.add('hidden');
-    } else {
-      hintBtn.classList.remove('hidden');
-      hintBtn.dataset.hint = JSON.stringify(hintTexts(item));
-    }
-
     // 입력·정답 영역 초기화
     var input = $('answer-input');
     input.value = '';
@@ -470,28 +429,6 @@
     $('next-btn').classList.add('hidden');
     input.focus();
   }
-
-  function hintTexts(item) {
-    var out = [];
-    if (HINT_MODE === 'day' || HINT_MODE === 'day-frame') {
-      var t = item.book === 'class' && state.data.topics ? state.data.topics[pad(item.day)] : '';
-      if (t) out.push('학습주제: ' + t);
-    }
-    if (HINT_MODE === 'day-frame' && item.frame) out.push(FRAME_HINT[item.frame]);
-    return out.length ? out : ['이 문항에는 힌트가 없습니다.'];
-  }
-
-  $('hint-btn').addEventListener('click', function () {
-    var box = $('hint-box');
-    var texts = JSON.parse(this.dataset.hint || '[]');
-    box.innerHTML = '';
-    texts.forEach(function (t) {
-      var p = document.createElement('div');
-      p.textContent = t;
-      box.appendChild(p);
-    });
-    box.classList.remove('hidden');
-  });
 
   function check() {
     var item = state.items[state.idx];
