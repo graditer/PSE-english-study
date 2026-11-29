@@ -75,6 +75,8 @@
   .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .right { display: flex; align-items: center; gap: 8px; }
+  .guide-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--navy, var(--fg)); text-decoration: none; white-space: nowrap; }
   .style-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 64px; min-height: 52px; padding: 4px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); }
   .style-pill .style-label { font-size: 12px; font-weight: 700; line-height: 1; }
   .style-pill[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
@@ -187,7 +189,10 @@
         <span class="style-label" id="style-label">플래시카드</span>
       </button>
     </div>
-    <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
+    <div class="right">
+      <a id="guide-link" class="pill guide-pill" href="onboarding.html" aria-label="사용법 보기">사용법</a>
+      <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
+    </div>
   </header>
 
   <h1 class="app-title"><span class="app-org" id="app-org">PSE - The</span> <span id="app-name">Gamma Study</span></h1>
