@@ -113,9 +113,6 @@
 
   <!-- 2) 홈 -->
   <section id="home-view" class="hidden">
-    <div class="card hidden" id="resume-card">
-      <div id="resume-list"></div>
-    </div>
     <button class="menu" data-go="vocab"><strong>단어</strong><span>한글 → 영어 영작 (Day별)</span></button>
     <button class="menu" data-go="pattern"><strong>구문</strong><span>번호 문장 영작 · 변형(평서·의문·부정·부정 의문)</span></button>
     <button class="menu" data-go="review"><strong>Daily Review</strong><span>Review 교재 97문장 · 범위 선택</span></button>
@@ -131,6 +128,13 @@
   <!-- 3) 범위 설정 -->
   <section id="setup-view" class="card hidden">
     <h2 id="setup-title" style="font-size:17px;margin:0 0 12px"></h2>
+    <div class="card hidden" id="setup-resume">
+      <p id="setup-resume-text" style="margin:0 0 10px"></p>
+      <div class="row">
+        <button id="setup-resume-btn" class="btn primary">이어서 진행하기</button>
+        <button id="setup-restart-btn" class="btn">새로 진행하기</button>
+      </div>
+    </div>
     <div class="field" id="type-field">
       <label for="type-select">문제 종류</label>
       <select id="type-select"></select>
@@ -383,7 +387,6 @@
   function showHome() {
     $('data-summary').textContent = summaryText(state.data);
     setView('home-view');
-    renderResume();
   }
   function showImport(msg) {
     setView('import-view');
@@ -453,39 +456,18 @@
     };
     saveAllProgress(all);
   }
-  function renderResume() {
-    var all = loadAllProgress();
-    var list = $('resume-list');
-    list.innerHTML = '';
-    var secs = ['vocab', 'pattern', 'review'].filter(function (sec) { return loadProgress(sec); });
-    $('resume-card').classList.toggle('hidden', !secs.length);
-    secs.forEach(function (sec) {
-      var p = all[sec];
-      var row = document.createElement('div');
-      row.className = 'resume-row';
-      var text = document.createElement('p');
-      text.style.margin = '0 0 8px';
-      text.textContent = '저장된 진행: ' + p.label + ' (' + (p.idx + 1) + ' / ' + p.ids.length + ')';
-      var btns = document.createElement('div');
-      btns.className = 'row';
-      var resume = document.createElement('button');
-      resume.className = 'btn primary';
-      resume.textContent = '이어서 진행하기';
-      resume.addEventListener('click', function () { resumeProgress(sec); });
-      var restart = document.createElement('button');
-      restart.className = 'btn';
-      restart.textContent = '새로 진행하기';
-      restart.addEventListener('click', function () {
-        if (!confirm('저장된 진행을 지우고 새로 시작할까요?')) return;
-        clearProgress(sec);
-        renderResume();
-      });
-      btns.appendChild(resume);
-      btns.appendChild(restart);
-      row.appendChild(text);
-      row.appendChild(btns);
-      list.appendChild(row);
-    });
+  // 설정 화면: 이 섹션에 저장된 진행이 있으면 이어하기 / 새로 시작 선택 표시
+  function renderSetupResume(sec) {
+    var p = loadProgress(sec);
+    $('setup-resume').classList.toggle('hidden', !p);
+    if (!p) return;
+    $('setup-resume-text').textContent = '저장된 진행: ' + p.label + ' (' + (p.idx + 1) + ' / ' + p.ids.length + ')';
+    $('setup-resume-btn').onclick = function () { resumeProgress(sec); };
+    $('setup-restart-btn').onclick = function () {
+      if (!confirm('저장된 진행을 지우고 새로 시작할까요?')) return;
+      clearProgress(sec);
+      renderSetupResume(sec);
+    };
   }
   function resumeProgress(sec) {
     var p = loadProgress(sec);
@@ -559,6 +541,7 @@
     $('style-select').value = 'write';
     $('scope-select').value = 'single';
     applyScope();
+    renderSetupResume(modeKey);
     if (m.types) {
       $('type-field').classList.remove('hidden');
       fillSelect($('type-select'), m.types.map(function (t) { return t.value; }), function (v) {
