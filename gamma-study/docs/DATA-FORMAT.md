@@ -1,0 +1,81 @@
+# 교재 데이터 형식 (gamma-data.json)
+
+교재 원문에서 만든 문항 데이터다. 앱은 이 파일을 휴대폰에서 한 번 불러와 IndexedDB에 저장한다.
+**이 파일은 저장소에 올리지 않는다** (`private-data/`, `.gitignore` 제외).
+
+## 기본 원칙
+
+- **한 줄 = 한글 → 영작 1문제.** 구문 ①의 (1)~(4)도 각각 독립된 문항이다.
+- 채점은 입력값을 정규화(소문자, 구두점, `n't` → ` not`)한 뒤 `answers` 중 하나와 같으면 정답이다.
+- 원문(`en`, `ko`)은 그대로 둔다. 제가 만든 값은 `source: "generated"`로 표시한다.
+
+## 최상위 구조
+
+```json
+{
+  "version": 1,
+  "source": { "class": "GM2 Class Materials (오프라인용).pdf", "review": "GM2 Daily Review.pdf" },
+  "items": [ ... ]
+}
+```
+
+## 문항 (item)
+
+| 필드 | 필수 | 설명 |
+|---|---|---|
+| `id` | ✔ | 고유 번호. 오답노트와 진행 저장에 쓴다. |
+| `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①) · `review`(Daily Review) |
+| `book` | ✔ | `class`(Class 교재) · `review`(Daily Review 교재). Day 번호 체계가 다르므로 구분한다. |
+| `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음), review는 1~18. |
+| `ko` | ✔ | 화면에 보여 줄 한글 |
+| `en` | ✔ | 기준이 되는 영어 표현/문장 |
+| `answers` | ✔ | 허용 정답 목록(정규화 후 비교). 아래 "정답 규칙" 참고 |
+| `source` | ✔ | `original`(원문 한글) · `generated`(제가 만든 한글) |
+| `group` | 패턴만 | 같은 문장의 (1)~(4)를 묶는 번호. 예: `p01:01` |
+| `frame` | 패턴만 | `statement`(평서) · `question`(의문) · `negative`(부정) · `negative_question`(부정 의문) |
+| `n` | review만 | Review 문장 번호 (1~97) |
+| `note` | 선택 | 원문 수정 등 기록 (예: `en_original`에 원문을 남긴다) |
+| `answers_note` | 선택 | 정답 목록이 불완전할 수 있을 때 표시 (예: `s/o` 자리표시) |
+
+## 예시
+
+```json
+{ "id": "v01:04", "kind": "vocab", "book": "class", "day": 1,
+  "ko": "집중하다", "en": "pay attention / focus / concentrate",
+  "answers": ["pay attention", "focus", "concentrate"], "source": "original" }
+
+{ "id": "p01:01:question", "kind": "pattern", "book": "class", "day": 1,
+  "group": "p01:01", "frame": "question",
+  "ko": "너 일주일에 한 번 친구들 봐?", "en": "Do you see your friends once a week?",
+  "answers": ["Do you see your friends once a week?"], "source": "generated" }
+
+{ "id": "r011", "kind": "review", "book": "review", "day": 3, "n": 11,
+  "ko": "조심해! 컵 떨어지겠다!", "en": "The cup is going to fall!",
+  "answers": ["The cup is going to fall!"], "source": "generated",
+  "note": "원문 오타 수정 (tot → to)", "en_original": "The cup is going tot fall!" }
+```
+
+## 정답 규칙 (answers)
+
+원문 표기를 다음 규칙으로 펼친다.
+
+- `a / b` (대괄호 밖): 대체 표현. 둘 중 어느 것이든 정답 → `["a", "b"]`
+- `[x / y]` (대괄호): 선택지. 하나만 고르면 정답 → `break [the law / a promise]` → `break the law`, `break a promise`
+- `skip (a meal)`: 괄호는 있을 때와 없을 때 모두 정답 → `skip`, `skip a meal`
+- 품사 표기(`N.`, `V.`, `adj.`, `PVt(i).` 등)는 떼고 영어 표현만 쓴다.
+- `s/o`, `s/t`, `N`, `kg` 같은 **자리표시는 펼치지 않는다.** 이 항목은 `answers_note`로 표시하고 정답 목록을 따로 검토한다. (현재 57개)
+
+## 한글 뜻 규칙
+
+- 원문 한글은 그대로 둔다. 앞에 붙은 `(~에게)`, `~의`는 한글 쪽에 둔다.
+- 구문 ①의 (2)~(4) 한글은 제가 만든 값이며 `source: "generated"`다. 검수 후 확정한다.
+
+## 현재 데이터 (2026-11-28 기준)
+
+| 종류 | 개수 | 비고 |
+|---|---|---|
+| vocab | 347 | 뜻 없는 소제목 1개는 제외 |
+| pattern | 108 | 27블록 × 4 (구문 ①) |
+| review | 97 | 굵은 글씨 기준 18 Day |
+
+**아직 넣지 않은 것:** 구문 ②(번호 한 줄 문장), ③(`/` 형식), ④(Delta Review 한 줄 쌍), 느낌 표현, Expressions. 포함 여부를 정한 뒤 같은 형식으로 추가한다. 원시 데이터는 `private-data/phrases-raw.json`에 있다.
