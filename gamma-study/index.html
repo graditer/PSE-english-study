@@ -114,11 +114,7 @@
   <!-- 2) 홈 -->
   <section id="home-view" class="hidden">
     <div class="card hidden" id="resume-card">
-      <p id="resume-text" style="margin:0 0 10px"></p>
-      <div class="row">
-        <button id="resume-btn" class="btn primary">이어서 진행하기</button>
-        <button id="restart-btn" class="btn">새로 진행하기</button>
-      </div>
+      <div id="resume-list"></div>
     </div>
     <button class="menu" data-go="vocab"><strong>단어</strong><span>한글 → 영어 영작 (Day별)</span></button>
     <button class="menu" data-go="pattern"><strong>구문</strong><span>번호 문장 영작 · 변형(평서·의문·부정·부정 의문)</span></button>
@@ -410,65 +406,98 @@
       showImport('불러오지 못했습니다: ' + (e && e.message ? e.message : e));
     });
   });
-  $('resume-btn').addEventListener('click', resumeProgress);
-  $('restart-btn').addEventListener('click', function () {
-    if (!confirm('저장된 진행을 지우고 새로 시작할까요?')) return;
-    clearProgress();
-    renderResume();
-  });
   $('reimport').addEventListener('click', function () { showImport('새 파일을 선택하면 기존 데이터를 덮어씁니다.'); });
-  // ---- 진행 저장: 문항마다 현재 위치를 기록하고, 끝까지 풀면 지운다 ----
+  // ---- 진행 저장: 섹션(단어 · 구문 · Daily Review)마다 따로 저장한다 ----
+  // 구조: { vocab: {...}, pattern: {...}, review: {...} }. 오답 다시 풀기는 저장하지 않는다.
   var PROGRESS_KEY = 'progress';
-  function loadProgress() {
+  function loadAllProgress() {
     try {
       var raw = lsGet(PROGRESS_KEY);
-      var p = raw ? JSON.parse(raw) : null;
-      return (p && Array.isArray(p.ids) && p.ids.length) ? p : null;
-    } catch (e) { return null; }
+      var all = raw ? JSON.parse(raw) : {};
+      return (all && typeof all === 'object') ? all : {};
+    } catch (e) { return {}; }
   }
-  function clearProgress() { lsSet(PROGRESS_KEY, ''); }
-  function progressLabel(items, scope, style) {
-    var sec = scope && scope.wrong ? SECTION_LABEL[scope.sec] : null;
+  function saveAllProgress(all) {
+    try { lsSet(PROGRESS_KEY, JSON.stringify(all)); } catch (e) { /* 무시 */ }
+  }
+  function loadProgress(sec) {
+    var p = loadAllProgress()[sec];
+    return (p && Array.isArray(p.ids) && p.ids.length) ? p : null;
+  }
+  function clearProgress(sec) {
+    var all = loadAllProgress();
+    delete all[sec];
+    saveAllProgress(all);
+  }
+  function progressLabel(items, style) {
     var days = items.map(function (x) { return x.day; });
     var min = Math.min.apply(null, days), max = Math.max.apply(null, days);
     var dayText = min === max ? 'Day ' + min : 'Day ' + min + ' ~ ' + max;
-    if (sec) return '오답노트 · ' + sec + ' · Day ' + (scope.day);
     var title = MODES[state.mode] ? MODES[state.mode].title : '';
     return title + ' · ' + dayText + (style === 'flash' ? ' · Flash card' : '');
   }
   function saveProgress() {
     if (!state.items || !state.items.length || state.idx >= state.items.length) return;
-    try {
-      var style = (state.mode === 'vocab' && state.scope && state.scope.style === 'flash') ? 'flash' : 'write';
-      lsSet(PROGRESS_KEY, JSON.stringify({
-        ids: state.items.map(function (x) { return x.id; }),
-        idx: state.idx,
-        correct: state.correct,
-        scope: state.scope || {},
-        style: style,
-        label: progressLabel(state.items, state.scope, style),
-        mode: state.mode
-      }));
-    } catch (e) { /* 무시 */ }
+    if (state.scope && state.scope.wrong) return; // 오답 다시 풀기는 저장하지 않음
+    var style = (state.mode === 'vocab' && state.scope && state.scope.style === 'flash') ? 'flash' : 'write';
+    var all = loadAllProgress();
+    all[state.mode] = {
+      ids: state.items.map(function (x) { return x.id; }),
+      idx: state.idx,
+      correct: state.correct,
+      scope: state.scope || {},
+      style: style,
+      label: progressLabel(state.items, style),
+      mode: state.mode,
+      savedAt: Date.now()
+    };
+    saveAllProgress(all);
   }
   function renderResume() {
-    var p = loadProgress();
-    $('resume-card').classList.toggle('hidden', !p);
-    if (p) {
-      $('resume-text').textContent = '저장된 진행: ' + p.label + ' (' + (p.idx + 1) + ' / ' + p.ids.length + ')';
-    }
+    var all = loadAllProgress();
+    var list = $('resume-list');
+    list.innerHTML = '';
+    var secs = ['vocab', 'pattern', 'review'].filter(function (sec) { return loadProgress(sec); });
+    $('resume-card').classList.toggle('hidden', !secs.length);
+    secs.forEach(function (sec) {
+      var p = all[sec];
+      var row = document.createElement('div');
+      row.className = 'resume-row';
+      var text = document.createElement('p');
+      text.style.margin = '0 0 8px';
+      text.textContent = '저장된 진행: ' + p.label + ' (' + (p.idx + 1) + ' / ' + p.ids.length + ')';
+      var btns = document.createElement('div');
+      btns.className = 'row';
+      var resume = document.createElement('button');
+      resume.className = 'btn primary';
+      resume.textContent = '이어서 진행하기';
+      resume.addEventListener('click', function () { resumeProgress(sec); });
+      var restart = document.createElement('button');
+      restart.className = 'btn';
+      restart.textContent = '새로 진행하기';
+      restart.addEventListener('click', function () {
+        if (!confirm('저장된 진행을 지우고 새로 시작할까요?')) return;
+        clearProgress(sec);
+        renderResume();
+      });
+      btns.appendChild(resume);
+      btns.appendChild(restart);
+      row.appendChild(text);
+      row.appendChild(btns);
+      list.appendChild(row);
+    });
   }
-  function resumeProgress() {
-    var p = loadProgress();
+  function resumeProgress(sec) {
+    var p = loadProgress(sec);
     if (!p) return renderResume();
     var map = itemById();
     var items = p.ids.map(function (id) { return map[id]; }).filter(Boolean);
-    if (!items.length) { clearProgress(); return renderResume(); }
+    if (!items.length) { clearProgress(sec); return renderResume(); }
     state.items = items;
     state.idx = Math.min(p.idx, items.length - 1);
     state.correct = p.correct || 0;
+    state.mode = sec;
     state.scope = p.scope || {};
-    state.mode = p.mode || state.mode;
     state.scope.style = p.style;
     startSession();
   }
@@ -587,8 +616,8 @@
   $('start-btn').addEventListener('click', function () {
     var pool = buildPool();
     if (!pool.length) { $('setup-status').textContent = '선택한 범위에 문항이 없습니다.'; return; }
-    if (loadProgress() && !confirm('저장된 진행이 지워집니다. 새로 시작할까요?')) return;
-    clearProgress();
+    if (loadProgress(state.mode) && !confirm('저장된 진행이 지워집니다. 새로 시작할까요?')) return;
+    clearProgress(state.mode);
     state.items = pool;
     state.idx = 0;
     state.correct = 0;
@@ -938,7 +967,7 @@
   $('wrong-export').addEventListener('click', exportWrong);
 
   function finish() {
-    clearProgress();
+    if (!(state.scope && state.scope.wrong)) clearProgress(state.mode);
     var total = state.items.length;
     $('done-summary').textContent = total + '문항 중 ' + state.correct + '문항 맞혔습니다.';
     setView('done-view');
