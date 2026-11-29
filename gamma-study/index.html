@@ -9,23 +9,24 @@
   (function () {
     try {
       if (localStorage.getItem('gamma:theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    } catch (e) { /* 저장소 접근 불가 시 라이트 모드 */ }
+    } catch (e) { /* 저장소 접근 불가 시 기본 테마 */ }
   })();
 </script>
 <style>
   :root {
     --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #e2e2dd;
-    --accent: #2f6f4f; --accent-fg: #ffffff; --warn: #a14a2a;
+    --accent: #2f6f4f; --accent-fg: #ffffff; --ok: #2f6f4f; --bad: #a14a2a; --hint: #b78a12;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --warn: #d9825f; }
+    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; --hint: #e0b84a; }
   }
-  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --warn: #d9825f; }
+  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; --hint: #e0b84a; }
 
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; line-height: 1.5; }
   main { max-width: 520px; margin: 0 auto; padding: 16px; }
-  button { font: inherit; cursor: pointer; }
+  button, select, input, textarea { font: inherit; }
+  button { cursor: pointer; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
   .title { font-size: 20px; font-weight: 700; margin: 8px 0 16px; word-break: keep-all; }
   .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
@@ -36,24 +37,46 @@
   .menu[disabled] { opacity: .5; cursor: not-allowed; }
   .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
   .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .btn.hint { color: var(--hint); border-color: var(--hint); }
+  .btn:disabled { opacity: .4; }
   .muted { color: var(--muted); font-size: 14px; word-break: keep-all; }
-  .warn { color: var(--warn); font-size: 14px; word-break: keep-all; }
   .hidden { display: none !important; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  input[type="file"] { max-width: 100%; }
+  .field { display: grid; gap: 6px; margin-bottom: 12px; }
+  .field label { font-size: 14px; color: var(--muted); }
+  select, input[type="text"] { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); width: 100%; }
   .status { min-height: 1.5em; margin-top: 8px; }
+  /* 학습 화면 */
+  .progress { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  .prompt { font-size: 19px; font-weight: 600; word-break: keep-all; line-height: 1.6; }
+  .prompt-alt { font-size: 16px; color: var(--muted); margin-top: 6px; word-break: keep-all; }
+  .frame { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; margin-bottom: 8px; }
+  .hint-box { margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px dashed var(--hint); color: var(--fg); font-size: 14px; word-break: keep-all; }
+  .answer { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .answer.ok { border-color: var(--ok); }
+  .answer.bad { border-color: var(--bad); }
+  .answer .verdict { font-weight: 700; margin-bottom: 4px; }
+  .answer.ok .verdict { color: var(--ok); }
+  .answer.bad .verdict { color: var(--bad); }
+  .answer .en { font-size: 17px; word-break: break-word; }
+  .answer .alts { font-size: 13px; color: var(--muted); margin-top: 4px; word-break: break-word; }
+  textarea.answer-input { width: 100%; min-height: 72px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); resize: vertical; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .actions .btn { flex: 1 1 auto; }
 </style>
 </head>
 <body>
 <main>
   <header class="top">
-    <span class="muted">Gamma Study</span>
+    <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
     <button id="theme-toggle" class="pill" role="switch" aria-checked="false">🌙 다크</button>
   </header>
 
   <h1 class="title">Gamma Study</h1>
 
-  <!-- 데이터 없음: 불러오기 안내 -->
+  <!-- 1) 데이터 없음: 불러오기 -->
   <section id="import-view" class="card hidden">
     <p><strong>교재 데이터를 불러와 주세요.</strong></p>
     <p class="muted">데이터 파일(JSON)은 저장소에 없습니다. 컴퓨터에서 받은 파일을 이 휴대폰으로 옮긴 뒤 아래에서 선택하면, 이 기기에 한 번 저장됩니다.</p>
@@ -63,12 +86,12 @@
     <div id="import-status" class="status muted" role="status"></div>
   </section>
 
-  <!-- 데이터 있음: 홈 메뉴 -->
+  <!-- 2) 홈 -->
   <section id="home-view" class="hidden">
-    <button class="menu" data-go="vocab" disabled><strong>단어</strong><span>Flash card · 음성 · 영작</span></button>
-    <button class="menu" data-go="phrase" disabled><strong>구문</strong><span>한글 → 영어 영작 (1)~(4)</span></button>
-    <button class="menu" data-go="review" disabled><strong>Daily Review</strong><span>Day 범위 선택 · 순서/랜덤</span></button>
-    <button class="menu" data-go="wrong" disabled><strong>오답노트</strong><span>틀린 문제 다시 연습</span></button>
+    <button class="menu" data-go="vocab"><strong>단어</strong><span>한글 → 영어 영작 (Day별)</span></button>
+    <button class="menu" data-go="pattern"><strong>구문</strong><span>번호 문장 영작 · 변형(평서·의문·부정·부정 의문)</span></button>
+    <button class="menu" data-go="review"><strong>Daily Review</strong><span>Review 교재 97문장 · 범위 선택</span></button>
+    <button class="menu" disabled><strong>오답노트</strong><span>준비 중</span></button>
     <div class="card">
       <div class="muted" id="data-summary"></div>
       <div class="row" style="margin-top:8px">
@@ -76,7 +99,72 @@
         <button id="clear-data" class="btn">데이터 지우기</button>
       </div>
     </div>
-    <p class="muted">학습 기능은 다음 단계에서 추가됩니다.</p>
+  </section>
+
+  <!-- 3) 범위 설정 -->
+  <section id="setup-view" class="card hidden">
+    <h2 id="setup-title" style="font-size:17px;margin:0 0 12px"></h2>
+    <div class="field" id="type-field">
+      <label for="type-select">문제 종류</label>
+      <select id="type-select"></select>
+    </div>
+    <div class="field">
+      <label for="day-from">시작 Day</label>
+      <select id="day-from"></select>
+    </div>
+    <div class="field">
+      <label for="day-to">끝 Day</label>
+      <select id="day-to"></select>
+    </div>
+    <div class="field">
+      <label for="order-select">출제 순서</label>
+      <select id="order-select">
+        <option value="seq">순서대로</option>
+        <option value="rand">랜덤</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="start-btn" class="btn primary">시작하기</button>
+    </div>
+    <div id="setup-status" class="status muted"></div>
+  </section>
+
+  <!-- 4) 학습 -->
+  <section id="study-view" class="hidden">
+    <div class="progress" id="progress-text"></div>
+    <div class="bar"><div id="bar-fill"></div></div>
+
+    <div class="card">
+      <span class="frame hidden" id="frame-label"></span>
+      <div class="prompt" id="prompt-ko"></div>
+      <div class="prompt-alt hidden" id="prompt-alt"></div>
+
+      <div class="row" style="margin-top:12px">
+        <button id="hint-btn" class="btn hint hidden">💡 힌트</button>
+      </div>
+      <div id="hint-box" class="hint-box hidden"></div>
+
+      <div style="margin-top:12px">
+        <textarea id="answer-input" class="answer-input" placeholder="영어로 입력하세요" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+      </div>
+
+      <div id="answer-box" class="answer hidden" role="status"></div>
+
+      <div class="actions">
+        <button id="check-btn" class="btn primary">확인</button>
+        <button id="next-btn" class="btn hidden">다음</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5) 완료 -->
+  <section id="done-view" class="card hidden">
+    <h2 style="font-size:18px;margin:0 0 8px">완료했습니다</h2>
+    <p id="done-summary" class="muted"></p>
+    <div class="row" style="margin-top:12px">
+      <button id="again-btn" class="btn primary">같은 범위 다시</button>
+      <button id="home-btn2" class="btn">홈으로</button>
+    </div>
   </section>
 </main>
 
@@ -131,54 +219,96 @@
     });
   }
 
-  // ---- 데이터 검증 ----
-  // 기대 형식: { version, days: [ { day, feeling, vocab, phrases, review? } ], review: [ { n, day, en, ko, generated } ] }
-  // 세부 형식은 docs/DATA-FORMAT.md에서 확정한다. 지금은 최소 구조만 확인한다.
+  // ---- 힌트 방식: 주소 ?hint=none | day | day-frame (배포 전 하나로 확정) ----
+  var HINT_MODE = (function () {
+    var m = /[?&]hint=([^&]+)/.exec(location.search);
+    var v = m ? decodeURIComponent(m[1]) : 'day';
+    return ['none', 'day', 'day-frame'].indexOf(v) === -1 ? 'day' : v;
+  })();
+
+  // 구문 ①의 유형 틀 힌트 (생성 문구)
+  var FRAME_HINT = {
+    statement: '평서문: 주어 + 동사를 그대로 씁니다.',
+    question: '의문문: 조동사(Do/Does/Is/Are/Will…)를 주어 앞으로 보냅니다.',
+    negative: '부정문: not(n\'t)을 조동사 뒤에 붙입니다.',
+    negative_question: '부정 의문문: 조동사 + n\'t + 주어 순서로 씁니다.'
+  };
+  var FRAME_LABEL = { statement: '평서', question: '의문', negative: '부정', negative_question: '부정 의문' };
+
+  // ---- 정규화·채점 ----
+  function normalize(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/can't/g, 'cannot')
+      .replace(/won't/g, 'will not')
+      .replace(/n't\b/g, ' not')
+      .replace(/[^a-z0-9' ]/g, ' ')
+      .replace(/'/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  // 자리표시 단어는 순서대로만 들어 있으면 된다 (예: pay back ⊂ "pay him back")
+  function containsInOrder(userWords, targetWords) {
+    var j = 0;
+    for (var i = 0; i < userWords.length && j < targetWords.length; i++) {
+      if (userWords[i] === targetWords[j]) j++;
+    }
+    return j === targetWords.length;
+  }
+  function judge(item, typed) {
+    var u = normalize(typed);
+    if (!u) return null; // 빈 입력은 채점하지 않는다
+    var answers = item.answers || [];
+    if (item.answers_mode === 'ordered_words') {
+      var uw = u.split(' ');
+      return answers.some(function (a) { return containsInOrder(uw, normalize(a).split(' ')); });
+    }
+    return answers.some(function (a) { return normalize(a) === u; });
+  }
+
+  // ---- 상태 ----
+  var state = { data: null, items: [], idx: 0, correct: 0, mode: null, pool: [], judged: false, scope: null };
+  var el = {};
+  function $(id) { return document.getElementById(id); }
+
+  function setView(name) {
+    ['import-view', 'home-view', 'setup-view', 'study-view', 'done-view'].forEach(function (id) {
+      $(id).classList.toggle('hidden', id !== name);
+    });
+    $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
+  }
+
+  function countByKind(items) {
+    var c = {};
+    items.forEach(function (x) { c[x.kind] = (c[x.kind] || 0) + 1; });
+    return c;
+  }
+  function summaryText(data) {
+    var c = countByKind(data.items);
+    return '단어 ' + (c.vocab || 0) + ' · 구문 ' + ((c.pattern || 0) + (c.sentence || 0) + (c.sentence_alt || 0)) +
+      ' · Review ' + (c.review || 0) + '문장 (이 기기에 저장됨)';
+  }
   function validateData(data) {
-    if (!data || typeof data !== 'object') return '파일 형식이 올바르지 않습니다.';
-    if (!Array.isArray(data.days) || data.days.length === 0) return 'days 목록이 없습니다.';
+    if (!data || !Array.isArray(data.items) || data.items.length === 0) return '문항 목록(items)이 없습니다.';
     return null;
   }
-  function summarize(data) {
-    var v = 0, p = 0;
-    data.days.forEach(function (d) {
-      v += (d.vocab || []).length;
-      p += (d.phrases || []).length;
-    });
-    var r = (data.review || []).length;
-    return 'Day ' + data.days.length + '개 · 단어 ' + v + ' · 구문 ' + p + ' · Review ' + r + '문장';
-  }
 
-  // ---- 화면 ----
-  var el = {
-    importView: document.getElementById('import-view'),
-    homeView: document.getElementById('home-view'),
-    fileInput: document.getElementById('file-input'),
-    importStatus: document.getElementById('import-status'),
-    summary: document.getElementById('data-summary'),
-    reimport: document.getElementById('reimport'),
-    clear: document.getElementById('clear-data'),
-    themeBtn: document.getElementById('theme-toggle')
-  };
-  var state = { data: null };
-
-  function showImport(msg) {
-    el.importView.classList.remove('hidden');
-    el.homeView.classList.add('hidden');
-    el.importStatus.textContent = msg || '';
-  }
+  // ---- 홈 / 가져오기 ----
   function showHome() {
-    el.importView.classList.add('hidden');
-    el.homeView.classList.remove('hidden');
-    el.summary.textContent = summarize(state.data) + ' (이 기기에 저장됨)';
-    document.querySelectorAll('.menu[data-go]').forEach(function (b) { b.disabled = true; });
-    // 학습 화면은 다음 단계에서 활성화한다.
+    $('data-summary').textContent = summaryText(state.data);
+    setView('home-view');
+  }
+  function showImport(msg) {
+    setView('import-view');
+    $('import-status').textContent = msg || '';
   }
 
-  el.fileInput.addEventListener('change', function () {
-    var file = el.fileInput.files && el.fileInput.files[0];
+  $('file-input').addEventListener('change', function () {
+    var file = this.files && this.files[0];
     if (!file) return;
-    el.importStatus.textContent = '불러오는 중…';
+    $('import-status').textContent = '불러오는 중…';
     file.text().then(function (txt) {
       var data = JSON.parse(txt);
       var err = validateData(data);
@@ -191,19 +321,235 @@
       showImport('불러오지 못했습니다: ' + (e && e.message ? e.message : e));
     });
   });
-
-  el.reimport.addEventListener('click', function () {
-    showImport('새 파일을 선택하면 기존 데이터를 덮어씁니다.');
+  $('reimport').addEventListener('click', function () { showImport('새 파일을 선택하면 기존 데이터를 덮어씁니다.'); });
+  $('clear-data').addEventListener('click', function () {
+    if (!confirm('이 기기의 교재 데이터를 지울까요? 다시 불러와야 합니다.')) return;
+    dbDelete().then(function () { state.data = null; showImport('데이터를 지웠습니다.'); })
+      .catch(function (e) { alert('지우지 못했습니다: ' + e); });
   });
 
-  el.clear.addEventListener('click', function () {
-    if (!confirm('이 기기의 교재 데이터를 지울까요? 다시 불러와야 합니다.')) return;
-    dbDelete().then(function () {
-      state.data = null;
-      showImport('데이터를 지웠습니다.');
-    }).catch(function (e) {
-      alert('지우지 못했습니다: ' + e);
+  // ---- 설정 화면 ----
+  var MODES = {
+    vocab: { title: '단어', book: 'class', kinds: ['vocab'], types: null },
+    pattern: {
+      title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt'],
+      types: [
+        { value: 'all', label: '전체', kinds: ['pattern', 'sentence', 'sentence_alt'] },
+        { value: 'pattern', label: '① 변형 (평서·의문·부정·부정 의문)', kinds: ['pattern'] },
+        { value: 'sentence', label: '② 번호 한 줄 문장', kinds: ['sentence'] },
+        { value: 'sentence_alt', label: '③ 한글 두 표현', kinds: ['sentence_alt'] }
+      ]
+    },
+    review: { title: 'Daily Review', book: 'review', kinds: ['review'], types: null }
+  };
+
+  function dayOptions(book) {
+    var days = {};
+    state.data.items.forEach(function (x) { if (x.book === book) days[x.day] = true; });
+    return Object.keys(days).map(Number).sort(function (a, b) { return a - b; });
+  }
+  function fillSelect(sel, values, labelFn, selected) {
+    sel.innerHTML = '';
+    values.forEach(function (v) {
+      var o = document.createElement('option');
+      o.value = v; o.textContent = labelFn(v);
+      if (v === selected) o.selected = true;
+      sel.appendChild(o);
     });
+  }
+  function dayLabel(book) {
+    return function (d) {
+      var t = book === 'class' && state.data.topics ? state.data.topics[pad(d)] : '';
+      return 'Day ' + (book === 'class' ? pad(d) : d) + (t ? ' · ' + t : '');
+    };
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function openSetup(modeKey) {
+    var m = MODES[modeKey];
+    state.mode = modeKey;
+    $('setup-title').textContent = m.title + ' 설정';
+    $('setup-status').textContent = '';
+    if (m.types) {
+      $('type-field').classList.remove('hidden');
+      fillSelect($('type-select'), m.types.map(function (t) { return t.value; }), function (v) {
+        return m.types.filter(function (t) { return t.value === v; })[0].label;
+      }, 'all');
+    } else {
+      $('type-field').classList.add('hidden');
+    }
+    var days = dayOptions(m.book);
+    var lf = dayLabel(m.book);
+    fillSelect($('day-from'), days, lf, days[0]);
+    fillSelect($('day-to'), days, lf, days[days.length - 1]);
+    setView('setup-view');
+  }
+
+  document.querySelectorAll('.menu[data-go]').forEach(function (b) {
+    b.addEventListener('click', function () { openSetup(this.getAttribute('data-go')); });
+  });
+
+  $('day-from').addEventListener('change', function () {
+    var from = Number(this.value), to = Number($('day-to').value);
+    if (to < from) $('day-to').value = this.value;
+  });
+  $('day-to').addEventListener('change', function () {
+    var to = Number(this.value), from = Number($('day-from').value);
+    if (to < from) $('day-from').value = this.value;
+  });
+
+  function buildPool() {
+    var m = MODES[state.mode];
+    var from = Number($('day-from').value), to = Number($('day-to').value);
+    var kinds = m.kinds;
+    if (m.types) {
+      var t = m.types.filter(function (x) { return x.value === $('type-select').value; })[0];
+      kinds = t.kinds;
+    }
+    var pool = state.data.items.filter(function (x) {
+      return x.book === m.book && kinds.indexOf(x.kind) !== -1 && x.day >= from && x.day <= to;
+    });
+    if ($('order-select').value === 'rand') pool = shuffle(pool.slice());
+    return pool;
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  $('start-btn').addEventListener('click', function () {
+    var pool = buildPool();
+    if (!pool.length) { $('setup-status').textContent = '선택한 범위에 문항이 없습니다.'; return; }
+    state.items = pool;
+    state.idx = 0;
+    state.correct = 0;
+    state.scope = { mode: state.mode, from: $('day-from').value, to: $('day-to').value, type: $('type-select').value, order: $('order-select').value };
+    showItem();
+    setView('study-view');
+  });
+
+  // ---- 학습 ----
+  function showItem() {
+    var item = state.items[state.idx];
+    state.judged = false;
+    var n = state.idx + 1, total = state.items.length;
+    $('progress-text').textContent = n + ' / ' + total + ' · 맞은 문항 ' + state.correct;
+    $('bar-fill').style.width = ((n - 1) / total * 100) + '%';
+
+    // 프롬프트
+    $('prompt-ko').textContent = item.ko;
+    var alt = $('prompt-alt');
+    if (item.ko_alt) { alt.textContent = '또는: ' + item.ko_alt; alt.classList.remove('hidden'); }
+    else { alt.textContent = ''; alt.classList.add('hidden'); }
+
+    // 구문 ① 유형 표시
+    var fl = $('frame-label');
+    if (item.frame) { fl.textContent = FRAME_LABEL[item.frame]; fl.classList.remove('hidden'); }
+    else { fl.classList.add('hidden'); }
+
+    // 힌트
+    var hintBtn = $('hint-btn'), hintBox = $('hint-box');
+    hintBox.classList.add('hidden');
+    hintBox.textContent = '';
+    if (HINT_MODE === 'none') {
+      hintBtn.classList.add('hidden');
+    } else {
+      hintBtn.classList.remove('hidden');
+      hintBtn.dataset.hint = JSON.stringify(hintTexts(item));
+    }
+
+    // 입력·정답 영역 초기화
+    var input = $('answer-input');
+    input.value = '';
+    input.disabled = false;
+    $('answer-box').classList.add('hidden');
+    $('check-btn').classList.remove('hidden');
+    $('next-btn').classList.add('hidden');
+    input.focus();
+  }
+
+  function hintTexts(item) {
+    var out = [];
+    if (HINT_MODE === 'day' || HINT_MODE === 'day-frame') {
+      var t = item.book === 'class' && state.data.topics ? state.data.topics[pad(item.day)] : '';
+      if (t) out.push('학습주제: ' + t);
+    }
+    if (HINT_MODE === 'day-frame' && item.frame) out.push(FRAME_HINT[item.frame]);
+    return out.length ? out : ['이 문항에는 힌트가 없습니다.'];
+  }
+
+  $('hint-btn').addEventListener('click', function () {
+    var box = $('hint-box');
+    var texts = JSON.parse(this.dataset.hint || '[]');
+    box.innerHTML = '';
+    texts.forEach(function (t) {
+      var p = document.createElement('div');
+      p.textContent = t;
+      box.appendChild(p);
+    });
+    box.classList.remove('hidden');
+  });
+
+  function check() {
+    var item = state.items[state.idx];
+    var typed = $('answer-input').value;
+    var ok = judge(item, typed);
+    if (ok === null) { $('answer-input').focus(); return; } // 빈 답안
+    state.judged = true;
+    if (ok) state.correct++;
+    $('answer-input').disabled = true;
+
+    // 정답은 항상 보여준다
+    var box = $('answer-box');
+    box.className = 'answer ' + (ok ? 'ok' : 'bad');
+    box.innerHTML = '';
+    var v = document.createElement('div'); v.className = 'verdict'; v.textContent = ok ? '정답입니다' : '다시 확인하세요';
+    var en = document.createElement('div'); en.className = 'en'; en.textContent = item.en;
+    box.appendChild(v); box.appendChild(en);
+    var others = (item.answers || []).filter(function (a) { return a !== item.en; });
+    if (others.length) {
+      var alts = document.createElement('div'); alts.className = 'alts'; alts.textContent = '같은 뜻으로 인정: ' + others.join(' / ');
+      box.appendChild(alts);
+    }
+    box.classList.remove('hidden');
+
+    $('check-btn').classList.add('hidden');
+    $('next-btn').classList.remove('hidden');
+    $('next-btn').focus();
+  }
+
+  function next() {
+    state.idx++;
+    if (state.idx >= state.items.length) return finish();
+    showItem();
+  }
+
+  function finish() {
+    var total = state.items.length;
+    $('done-summary').textContent = total + '문항 중 ' + state.correct + '문항 맞혔습니다.';
+    setView('done-view');
+  }
+
+  $('check-btn').addEventListener('click', check);
+  $('next-btn').addEventListener('click', next);
+  $('answer-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (!state.judged) check(); else next();
+    }
+  });
+  function goHome() { if (state.data) showHome(); else showImport(''); }
+  $('home-btn').addEventListener('click', goHome);
+  $('home-btn2').addEventListener('click', goHome);
+  $('again-btn').addEventListener('click', function () {
+    var s = state.scope;
+    if (!s) return goHome();
+    state.items = buildPool();
+    state.idx = 0; state.correct = 0;
+    showItem(); setView('study-view');
   });
 
   // ---- 다크 모드 ----
@@ -214,10 +560,10 @@
   }
   function renderTheme() {
     var on = isDark();
-    el.themeBtn.textContent = on ? '☀️ 라이트' : '🌙 다크';
-    el.themeBtn.setAttribute('aria-checked', String(on));
+    $('theme-toggle').textContent = on ? '☀️ 라이트' : '🌙 다크';
+    $('theme-toggle').setAttribute('aria-checked', String(on));
   }
-  el.themeBtn.addEventListener('click', function () {
+  $('theme-toggle').addEventListener('click', function () {
     var next = isDark() ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     lsSet('theme', next);
@@ -227,14 +573,9 @@
   // ---- 시작 ----
   renderTheme();
   dbGet().then(function (data) {
-    if (data && !validateData(data)) {
-      state.data = data;
-      showHome();
-    } else {
-      showImport('');
-    }
+    if (data && !validateData(data)) { state.data = data; showHome(); }
+    else { showImport(''); }
   }).catch(function () {
-    // 저장소를 열 수 없는 환경(사생활 보호 모드 등): 불러오기 화면만 보여준다.
     showImport('이 브라우저에서는 데이터를 저장할 수 없습니다. 일반 모드에서 열어 주세요.');
   });
 })();
