@@ -26,3 +26,7 @@ Dale's Class(Gamma Month 2) 교재 기반 영어 학습 앱. 공통 규칙은 �
 - 모바일 우선(390px·360px, 가로 넘침 없음, 터치 44px 이상).
 - 교재 원문(`en`, `ko`)은 그대로 보존한다. 생성한 한글에는 `generated: true`를 붙인다.
 - 원본 오타를 고치면 `note`에 원문과 수정 내용을 적는다.
+
+## 테스트
+- E2E: `cd tests/e2e && npm install && npm test` (Playwright, 로컬 Chrome 사용). 교재 데이터는 `private-data/gamma-data.json`에서 읽어 테스트 중에만 브라우저에 넣는다.
+- 수정 후 E2E를 실행하고 통과 개수를 보고한다.
