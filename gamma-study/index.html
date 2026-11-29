@@ -335,7 +335,7 @@
   function dayLabel(book) {
     return function (d) {
       var t = book === 'class' && state.data.topics ? state.data.topics[pad(d)] : '';
-      return 'Day ' + (book === 'class' ? pad(d) : d) + (t ? ' · ' + t : '');
+      return 'Day ' + (book === 'class' ? pad(d) : d) + (t ? '. ' + t : '');
     };
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
