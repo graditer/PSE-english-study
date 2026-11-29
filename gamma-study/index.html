@@ -447,17 +447,54 @@
     });
     return best;
   }
+  // 듣기: 고른 음성이 시작되지 않으면 기기 기본 음성으로 한 번 더 시도한다.
+  // 그래도 실패하면 학습 배너에 오류 코드를 잠시 보여 준다.
   function speak(text) {
     if (!TTS_OK || !text) return;
     try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = 0.88;
-      var v = pickEnglishVoice();
-      if (v) u.voice = v;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* 음성 재생 실패는 무시 */ }
+      var synth = window.speechSynthesis;
+      synth.cancel();
+      if (synth.paused) synth.resume();
+      // iOS는 cancel 직후 바로 speak하면 무음으로 끝나는 경우가 있어 잠깐 기다린다
+      setTimeout(function () { say(text, pickEnglishVoice(), true); }, 80);
+    } catch (e) { showSpeechError('exception'); }
+  }
+  function say(text, voice, allowRetry) {
+    var synth = window.speechSynthesis;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = 0.88;
+    if (voice) u.voice = voice;
+    var started = false, timer = null;
+    function markStarted() { started = true; if (timer) clearTimeout(timer); }
+    u.onstart = markStarted;
+    u.onboundary = markStarted;
+    u.onend = markStarted;
+    u.onerror = function (e) {
+      if (timer) clearTimeout(timer);
+      if (started) return;
+      if (voice && allowRetry) return retry();
+      showSpeechError((e && e.error) || 'error');
+    };
+    timer = setTimeout(function () {
+      if (started) return;
+      if (voice && allowRetry) return retry();
+      showSpeechError('no-start');
+    }, 1500);
+    function retry() {
+      synth.cancel();
+      setTimeout(function () { say(text, null, false); }, 80);
+    }
+    synth.speak(u);
+  }
+  // 오류는 학습 배너에 4초 동안 보여 주고 원래 문구로 돌린다
+  function showSpeechError(code) {
+    // 플래시카드 화면이면 플래시 배너, 아니면 학습 배너에 표시한다
+    var banner = $('flash-view').classList.contains('hidden') ? $('study-banner') : $('flash-banner');
+    var prev = banner.textContent;
+    banner.textContent = '이 기기에서 음성을 재생하지 못했습니다 (코드: ' + code + ')';
+    clearTimeout(showSpeechError.t);
+    showSpeechError.t = setTimeout(function () { banner.textContent = prev; }, 4000);
   }
 
   // ---- 상태 ----
