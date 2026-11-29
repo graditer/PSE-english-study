@@ -66,6 +66,10 @@
   .flash-card { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 20px; cursor: pointer; }
   .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .seg-top { display: flex; gap: 6px; }
+  .seg-top .pill { min-height: 40px; padding: 0 12px; font-size: 15px; }
+  .seg-top .pill.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
   .seg-label { font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
   .seg { display: flex; gap: 6px; }
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
@@ -100,7 +104,13 @@
 <body>
 <main>
   <header class="top">
-    <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
+    <div class="left">
+      <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
+      <div id="seg-style" class="seg-top">
+        <button class="pill" data-style="write">영작</button>
+        <button class="pill" data-style="flash">Flash card</button>
+      </div>
+    </div>
     <button id="theme-toggle" class="pill" role="switch" aria-checked="false">🌙 다크</button>
   </header>
 
@@ -123,12 +133,6 @@
       <button class="btn" data-section="vocab">단어</button>
       <button class="btn" data-section="pattern">구문</button>
       <button class="btn" data-section="review">Daily Review</button>
-    </div>
-
-    <div class="seg-label">방식</div>
-    <div class="seg" id="seg-style">
-      <button class="btn" data-style="write">영작</button>
-      <button class="btn" data-style="flash">Flash card</button>
     </div>
 
     <div class="seg-label">범위</div>
@@ -373,6 +377,7 @@
       $(id).classList.toggle('hidden', id !== name);
     });
     $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
+    $('seg-style').classList.toggle('hidden', name !== 'home-view');
   }
 
   function countByKind(items) {
