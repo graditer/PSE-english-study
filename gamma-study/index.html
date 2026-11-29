@@ -64,6 +64,15 @@
   .actions .btn { flex: 1 1 auto; }
   .flash-card { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 20px; cursor: pointer; }
   .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs .btn { flex: 1 1 0; padding: 0 8px; }
+  .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
+  .wrong-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .wrong-item label { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .wrong-item .txt { flex: 1; word-break: break-word; }
+  .wrong-item .ko { font-size: 15px; word-break: keep-all; }
+  .wrong-item .en { font-size: 14px; color: var(--muted); }
   .flash-card .front { font-size: 24px; font-weight: 700; word-break: break-word; }
   .flash-card .back { font-size: 18px; word-break: keep-all; }
   .flash-card .alts { font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-word; }
@@ -94,7 +103,7 @@
     <button class="menu" data-go="vocab"><strong>단어</strong><span>한글 → 영어 영작 (Day별)</span></button>
     <button class="menu" data-go="pattern"><strong>구문</strong><span>번호 문장 영작 · 변형(평서·의문·부정·부정 의문)</span></button>
     <button class="menu" data-go="review"><strong>Daily Review</strong><span>Review 교재 97문장 · 범위 선택</span></button>
-    <button class="menu" disabled><strong>오답노트</strong><span>준비 중</span></button>
+    <button class="menu" data-go="wrong"><strong>오답노트</strong><span>영작에서 틀린 문항 · Day별 모아 보기</span></button>
     <div class="card">
       <div class="muted" id="data-summary"></div>
       <div class="row" style="margin-top:8px">
@@ -183,6 +192,35 @@
     <div class="actions">
       <button id="flash-speak" class="btn hidden" aria-label="영어 듣기">🔊 듣기</button>
       <button id="flash-next" class="btn primary">다음</button>
+    </div>
+  </section>
+
+  <!-- 4-3) 오답노트 -->
+  <section id="wrong-view" class="hidden">
+    <div class="tabs">
+      <button class="btn" data-sec="vocab">단어</button>
+      <button class="btn" data-sec="pattern">구문</button>
+      <button class="btn" data-sec="review">Daily Review</button>
+    </div>
+    <div id="wrong-days"></div>
+    <div id="wrong-detail" class="card hidden">
+      <h2 id="wrong-title" style="font-size:17px;margin:0 0 8px"></h2>
+      <div id="wrong-list"></div>
+      <div class="actions">
+        <button id="wrong-study" class="btn primary">다시 풀기</button>
+        <button id="wrong-delete" class="btn">선택 삭제</button>
+        <button id="wrong-clear" class="btn">전체 비우기</button>
+      </div>
+    </div>
+    <div class="card">
+      <p class="muted" style="margin:0 0 8px">오답 기록을 파일로 내보내면 저장소가 지워져도 복구할 수 있습니다.</p>
+      <div class="row">
+        <button id="wrong-export" class="btn">내보내기</button>
+        <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">
+          가져오기<input id="wrong-import" type="file" accept="application/json,.json" class="hidden">
+        </label>
+      </div>
+      <div id="wrong-status" class="status muted" role="status"></div>
     </div>
   </section>
 
@@ -297,7 +335,7 @@
   function $(id) { return document.getElementById(id); }
 
   function setView(name) {
-    ['import-view', 'home-view', 'setup-view', 'study-view', 'flash-view', 'done-view'].forEach(function (id) {
+    ['import-view', 'home-view', 'setup-view', 'study-view', 'flash-view', 'wrong-view', 'done-view'].forEach(function (id) {
       $(id).classList.toggle('hidden', id !== name);
     });
     $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
@@ -418,7 +456,10 @@
   }
 
   document.querySelectorAll('.menu[data-go]').forEach(function (b) {
-    b.addEventListener('click', function () { openSetup(this.getAttribute('data-go')); });
+    b.addEventListener('click', function () {
+      var go = this.getAttribute('data-go');
+      if (go === 'wrong') showWrong(); else openSetup(go);
+    });
   });
 
   $('day-from').addEventListener('change', function () {
@@ -507,6 +548,7 @@
     if (ok === null) { $('answer-input').focus(); return; } // 빈 답안
     state.judged = true;
     if (ok) state.correct++;
+    recordResult(item, ok);
     $('answer-input').disabled = true;
 
     // 정답은 항상 보여준다
@@ -589,6 +631,186 @@
     showItem();
   }
 
+  // ---- 오답노트 (영작 모드에서만 기록). 구조: { 섹션: { Day: [문항 ID] } } ----
+  var WRONG_KEY = 'wrong';
+  var SECTION_LABEL = { vocab: '단어', pattern: '구문', review: 'Daily Review' };
+  var SECTION_BOOK = { vocab: 'class', pattern: 'class', review: 'review' };
+  function sectionOf(item) {
+    if (item.kind === 'vocab') return 'vocab';
+    if (item.kind === 'review') return 'review';
+    return 'pattern'; // pattern · sentence · sentence_alt
+  }
+  function loadWrong() {
+    try {
+      var raw = lsGet(WRONG_KEY);
+      var w = raw ? JSON.parse(raw) : {};
+      return (w && typeof w === 'object') ? w : {};
+    } catch (e) { return {}; }
+  }
+  function saveWrong(w) {
+    try { lsSet(WRONG_KEY, JSON.stringify(w)); } catch (e) { /* 무시 */ }
+  }
+  function recordResult(item, ok) {
+    var sec = sectionOf(item), day = String(item.day);
+    var w = loadWrong();
+    w[sec] = w[sec] || {};
+    var list = w[sec][day] || [];
+    if (ok) {
+      list = list.filter(function (id) { return id !== item.id; });
+    } else if (list.indexOf(item.id) === -1) {
+      list.push(item.id);
+    }
+    if (list.length) w[sec][day] = list; else delete w[sec][day];
+    saveWrong(w);
+  }
+  function itemById() {
+    var map = {};
+    state.data.items.forEach(function (x) { map[x.id] = x; });
+    return map;
+  }
+
+  function showWrong() {
+    if (!state.wrongSec) state.wrongSec = 'vocab';
+    state.wrongDay = null;
+    renderWrongTabs();
+    renderWrongDays();
+    $('wrong-detail').classList.add('hidden');
+    $('wrong-status').textContent = '';
+    setView('wrong-view');
+  }
+  function renderWrongTabs() {
+    document.querySelectorAll('#wrong-view [data-sec]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-sec') === state.wrongSec);
+    });
+  }
+  function renderWrongDays() {
+    var sec = state.wrongSec, w = loadWrong()[sec] || {};
+    var box = $('wrong-days');
+    box.innerHTML = '';
+    var days = Object.keys(w).filter(function (d) { return w[d] && w[d].length; })
+      .sort(function (a, b) { return Number(a) - Number(b); });
+    if (!days.length) {
+      var none = document.createElement('p');
+      none.className = 'muted';
+      none.textContent = SECTION_LABEL[sec] + '에서 틀린 문항이 없습니다.';
+      box.appendChild(none);
+      return;
+    }
+    var lf = dayLabel(SECTION_BOOK[sec]);
+    days.forEach(function (d) {
+      var b = document.createElement('button');
+      b.className = 'day-btn';
+      b.textContent = lf(Number(d));
+      var c = document.createElement('span');
+      c.className = 'muted';
+      c.textContent = w[d].length + '문항';
+      b.appendChild(c);
+      b.addEventListener('click', function () { openWrongDay(d); });
+      box.appendChild(b);
+    });
+  }
+  function openWrongDay(day) {
+    state.wrongDay = day;
+    var sec = state.wrongSec;
+    var ids = (loadWrong()[sec] || {})[day] || [];
+    var map = itemById();
+    var list = $('wrong-list');
+    list.innerHTML = '';
+    $('wrong-title').textContent = SECTION_LABEL[sec] + ' · ' + dayLabel(SECTION_BOOK[sec])(Number(day)) + ' · ' + ids.length + '문항';
+    ids.forEach(function (id) {
+      var x = map[id];
+      if (!x) return;
+      var row = document.createElement('div');
+      row.className = 'wrong-item';
+      var lab = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = id;
+      lab.appendChild(cb);
+      var txt = document.createElement('div');
+      txt.className = 'txt';
+      var ko = document.createElement('div'); ko.className = 'ko'; ko.textContent = x.ko;
+      var en = document.createElement('div'); en.className = 'en'; en.textContent = x.en;
+      txt.appendChild(ko); txt.appendChild(en);
+      row.appendChild(lab); row.appendChild(txt);
+      list.appendChild(row);
+    });
+    $('wrong-detail').classList.remove('hidden');
+    $('wrong-status').textContent = '';
+  }
+  function startWrongStudy() {
+    var sec = state.wrongSec, day = state.wrongDay;
+    var ids = (loadWrong()[sec] || {})[day] || [];
+    var map = itemById();
+    var items = ids.map(function (id) { return map[id]; }).filter(Boolean);
+    if (!items.length) return;
+    state.items = items;
+    state.idx = 0;
+    state.correct = 0;
+    state.scope = { wrong: true, sec: sec, day: day, style: 'write' };
+    showItem();
+    setView('study-view');
+  }
+  function deleteSelectedWrong() {
+    var checked = Array.prototype.slice.call(document.querySelectorAll('#wrong-list input:checked')).map(function (c) { return c.value; });
+    if (!checked.length) { $('wrong-status').textContent = '삭제할 문항을 선택하세요.'; return; }
+    var w = loadWrong(), sec = state.wrongSec, day = state.wrongDay;
+    w[sec][day] = (w[sec][day] || []).filter(function (id) { return checked.indexOf(id) === -1; });
+    if (!w[sec][day].length) delete w[sec][day];
+    saveWrong(w);
+    if (w[sec][day] === undefined) { renderWrongDays(); $('wrong-detail').classList.add('hidden'); }
+    else openWrongDay(day);
+    $('wrong-status').textContent = checked.length + '문항을 삭제했습니다.';
+  }
+  function clearWrongDay() {
+    if (!confirm('이 Day의 오답을 모두 지울까요?')) return;
+    var w = loadWrong(), sec = state.wrongSec, day = state.wrongDay;
+    if (w[sec]) delete w[sec][day];
+    saveWrong(w);
+    renderWrongDays();
+    $('wrong-detail').classList.add('hidden');
+  }
+  function exportWrong() {
+    var payload = { version: 1, exportedAt: new Date().toISOString(), wrong: loadWrong() };
+    var blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'gamma-wrong.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function importWrong(file) {
+    file.text().then(function (txt) {
+      var data = JSON.parse(txt);
+      if (!data || typeof data.wrong !== 'object') throw new Error('오답 파일 형식이 아닙니다.');
+      if (!confirm('현재 오답 기록을 파일 내용으로 바꿀까요?')) return;
+      saveWrong(data.wrong);
+      $('wrong-status').textContent = '가져왔습니다.';
+      renderWrongTabs();
+      renderWrongDays();
+      $('wrong-detail').classList.add('hidden');
+    }).catch(function (e) {
+      $('wrong-status').textContent = '가져오지 못했습니다: ' + (e && e.message ? e.message : e);
+    });
+  }
+
+  document.querySelectorAll('#wrong-view [data-sec]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.wrongSec = this.getAttribute('data-sec');
+      state.wrongDay = null;
+      renderWrongTabs();
+      renderWrongDays();
+      $('wrong-detail').classList.add('hidden');
+    });
+  });
+  $('wrong-study').addEventListener('click', startWrongStudy);
+  $('wrong-delete').addEventListener('click', deleteSelectedWrong);
+  $('wrong-clear').addEventListener('click', clearWrongDay);
+  $('wrong-export').addEventListener('click', exportWrong);
+  $('wrong-import').addEventListener('change', function () {
+    if (this.files && this.files[0]) importWrong(this.files[0]);
+    this.value = '';
+  });
+
   function finish() {
     var total = state.items.length;
     $('done-summary').textContent = total + '문항 중 ' + state.correct + '문항 맞혔습니다.';
@@ -609,6 +831,7 @@
   $('again-btn').addEventListener('click', function () {
     var s = state.scope;
     if (!s) return goHome();
+    if (s.wrong) return showWrong();
     state.items = buildPool();
     state.idx = 0; state.correct = 0;
     startSession();
