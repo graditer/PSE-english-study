@@ -186,7 +186,7 @@ async function main() {
       await page.evaluate(() => localStorage.removeItem('progress'));
       await page.click('#seg-section [data-section="review"]');
       const labels = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
-      check('Review Day 목록은 2부터 시작 (Day 1 없음)', labels.length > 0 && labels[0].startsWith('Day 2'), labels[0]);
+      check('Review Day 목록은 2부터 시작 (Day 1 없음)', labels.length > 0 && labels[0].startsWith('Day 02'), labels[0]);
       check('단일 Day 모드: 끝 Day 숨김', !(await visible(page, '#day-to-field')));
       await setSel(page, '#day-from', '2');
       await page.click('#start-btn');
@@ -221,9 +221,10 @@ async function main() {
       check('오답노트 Day 목록 표시', (await page.$$('#wrong-days .day-btn')).length === 1);
       await page.click('#wrong-days .day-btn');
       check('Day 누르면 목록 펼쳐짐', await visible(page, '#wrong-days .day-body'));
-      await page.click('#wrong-days .day-row .btn');
+      await page.check('#wrong-days .wrong-pick');
+      await page.click('#wrong-run');
       await page.waitForSelector('#study-view:not(.hidden)');
-      check('바로 풀기: 오답 2문항으로 시작', (await page.textContent('#progress-text')).includes('/ 2'), await page.textContent('#progress-text'));
+      check('체크 후 풀기: 오답 2문항으로 시작', (await page.textContent('#progress-text')).includes('/ 2'), await page.textContent('#progress-text'));
       await goHome(page);
       await page.click('#wrong-btn');
       await page.waitForSelector('#wrong-view:not(.hidden)');
@@ -232,6 +233,102 @@ async function main() {
       await page.click('[data-sec="pattern"]');
       check('구문 탭: 오답 없음 안내', (await page.textContent('#wrong-days')).includes('틀린 문항이 없습니다'));
       check('페이지 오류 없음 (오답노트)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 6-3. 오답노트: Day 체크박스로 여러 Day를 한 번에 풀기 (풀기 버튼은 탭 바로 아래)
+    {
+      const { ctx, page, errors } = await newPage(browser, url, 390, 844);
+      await loadData(page, data);
+      const v1 = data.items.filter((x) => x.kind === 'vocab' && x.day === 1).slice(0, 2).map((x) => x.id);
+      const v2 = data.items.filter((x) => x.kind === 'vocab' && x.day === 2).slice(0, 1).map((x) => x.id);
+      await page.evaluate(([a, b]) => {
+        localStorage.removeItem('gamma:progress');
+        localStorage.setItem('gamma:wrong', JSON.stringify({ vocab: { '1': a, '2': b } }));
+      }, [v1, v2]);
+      await page.reload();
+      await page.waitForSelector('#home-view:not(.hidden)');
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      const runText = () => page.textContent('#wrong-run');
+      check('풀기 버튼: 체크 전 비활성', await page.isDisabled('#wrong-run') && (await runText()).includes('선택한 Day 풀기'));
+      const picks = await page.$$('#wrong-days .wrong-pick');
+      check('Day마다 체크박스 2개', picks.length === 2, String(picks.length));
+      await picks[0].check();
+      check('Day 1개 체크 → 풀기 활성·문항 수', !(await page.isDisabled('#wrong-run')) && (await runText()).includes('1개 Day · 2문항'), await runText());
+      await picks[1].check();
+      check('Day 2개 체크 → 합계 3문항', (await runText()).includes('2개 Day · 3문항'), await runText());
+      check('2개 모두 체크 → 전체 선택 체크', await page.isChecked('#wrong-check-all'));
+      await page.uncheck('#wrong-check-all');
+      check('전체 선택 해제 → 모든 Day 해제', !(await picks[0].isChecked()) && !(await picks[1].isChecked()));
+      await page.check('#wrong-check-all');
+      await page.click('#wrong-run');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      check('체크한 Day 전체 문항으로 시작 (3문항)', (await page.textContent('#progress-text')).includes('/ 3'), await page.textContent('#progress-text'));
+      check('페이지 오류 없음 (오답 여러 Day)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 6-2. 홈 상단: 선택 범위와 선택한 학습모드의 문항 수가 데이터 기준 값과 같다. 학습모드를 바꿔도 기간은 유지된다.
+    {
+      const { ctx, page, errors } = await newPage(browser, url, 390, 844);
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      const count = (kinds, book, from, to) => data.items.filter((x) => x.book === book && kinds.includes(x.kind) && x.day >= from && x.day <= to).length;
+      const top = () => page.evaluate(() => ({
+        range: document.getElementById('scope-range-text').textContent,
+        label: document.getElementById('scope-count-label').textContent,
+        num: document.getElementById('scope-count-num').textContent,
+      }));
+      await setSel(page, '#scope-select', 'range');
+      await setSel(page, '#day-from', '3');
+      await setSel(page, '#day-to', '5');
+      await page.click('#seg-section [data-section="vocab"]');
+      let shown = await top();
+      check('단어 선택: 범위·개수 표시', JSON.stringify(shown) === JSON.stringify({ range: 'Day 03~05', label: '단어', num: String(count(['vocab'], 'class', 3, 5)) }), JSON.stringify(shown));
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      const total = ((await page.textContent('#progress-text')).match(/\/\s*(\d+)/) || [])[1];
+      check('단어 개수 표시 = 시작 시 문항 수', total === shown.num, `표시 ${shown.num} / 시작 ${total}`);
+      await goHome(page);
+
+      await page.click('#seg-section [data-section="pattern"]');
+      shown = await top();
+      check('구문 선택 시 기간 유지 + 구문 개수', JSON.stringify(shown) === JSON.stringify({ range: 'Day 03~05', label: '구문', num: String(count(['pattern', 'sentence', 'sentence_alt', 'dialogue'], 'class', 3, 5)) }), JSON.stringify(shown));
+      const fromAfterPattern = await page.inputValue('#day-from');
+      const toAfterPattern = await page.inputValue('#day-to');
+      check('구문으로 바꿔도 시작·끝 Day 값 유지', fromAfterPattern === '3' && toAfterPattern === '5', `${fromAfterPattern}~${toAfterPattern}`);
+
+      await page.click('#seg-section [data-section="review"]');
+      shown = await top();
+      check('Daily Review 선택: 기간 유지 + 개수', shown.range === 'Day 03~05' && shown.num === String(count(['review'], 'review', 3, 5)), JSON.stringify(shown));
+
+      // Day 1은 Daily Review에 없으므로 가장 가까운 Day(2)로 옮기고, 끝 Day는 그대로 둔다
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await setSel(page, '#day-to', '3');
+      await page.click('#seg-section [data-section="review"]');
+      check('Day 1 → Daily Review에서는 Day 2로, 끝 Day 3 유지', (await page.inputValue('#day-from')) === '2' && (await page.inputValue('#day-to')) === '3', `${await page.inputValue('#day-from')}~${await page.inputValue('#day-to')}`);
+
+      check('페이지 오류 없음 (홈 개수 표시)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 6-4. 제목은 데이터 파일의 title로 바뀐다 (없으면 기본 문구)
+    {
+      const { ctx, page, errors } = await newPage(browser, url, 390, 844);
+      const titleOf = () => page.evaluate(() => [document.getElementById('app-org').textContent + ' ' + document.getElementById('app-name').textContent, document.title]);
+      await loadData(page, data);
+      let t = await titleOf();
+      check('제목: 데이터의 title 사용 (Gamma)', t[0] === 'PSE - The Gamma Study' && t[1] === 'PSE - The Gamma Study', JSON.stringify(t));
+      const noTitle = { ...data }; delete noTitle.title;
+      await loadData(page, noTitle);
+      t = await titleOf();
+      check('제목: title 없으면 기본 문구', t[0] === 'PSE - The Study', JSON.stringify(t));
+      await loadData(page, { ...data, title: { prefix: 'PSE - The', name: 'Beta Study' } });
+      t = await titleOf();
+      check('제목: 다른 교재(Beta) 이름으로 바뀜', t[0] === 'PSE - The Beta Study' && t[1] === 'PSE - The Beta Study', JSON.stringify(t));
+      check('페이지 오류 없음 (제목)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
 

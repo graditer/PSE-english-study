@@ -4,7 +4,7 @@
 
 | 앱 | 폴더 | 배포 주소 | 상태 |
 |---|---|---|---|
-| gamma-study | `gamma-study/` | https://graditer.github.io/PSE-english-study/gamma-study/ | 개발 전 |
+| gamma-study | `gamma-study/` | https://graditer.github.io/PSE-english-study/gamma-study/ | 개발 중 (배포 전) |
 | beta-study | `beta-study/` (예정) | https://graditer.github.io/PSE-english-study/beta-study/ | 예정 |
 
 ## 구조

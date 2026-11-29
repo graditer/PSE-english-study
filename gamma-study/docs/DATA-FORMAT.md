@@ -14,10 +14,14 @@
 ```json
 {
   "version": 1,
+  "title": { "prefix": "PSE - The", "name": "Gamma Study" },
   "source": { "class": "GM2 Class Materials (오프라인용).pdf", "review": "GM2 Daily Review.pdf" },
   "items": [ ... ]
 }
 ```
+
+- `title` (선택): 홈 화면 제목과 브라우저 탭 이름. `prefix` + ` ` + `name`으로 표시한다. 없으면 `PSE - The` + `Study`로 표시한다.
+  - 교재마다 이 항목만 바꾸면 된다. 예: Beta 교재는 `"name": "Beta Study"` → "PSE - The Beta Study".
 
 ## 문항 (item)
 
@@ -74,20 +78,21 @@
 - 구문 ①의 (2)~(4) 한글은 제가 만든 값(`source: "generated"`)이고, 사용자 검수를 거쳐 그대로 쓴다.
 - Daily Review 한글도 제가 만든 값이며 같은 방식으로 그대로 쓴다.
 
-## 현재 데이터 (2026-11-28 기준)
+## 현재 데이터 (2026-11-29 기준)
 
 | 종류 | 개수 | 비고 |
 |---|---|---|
-| vocab | 347 | 뜻 없는 소제목 1개는 제외 |
-| pattern | 108 | 27블록 × 4 (구문 ①) |
-| review | 97 | 굵은 글씨 기준 18 Day, Day 2~19 |
-
+| vocab (단어) | 347 | 뜻 없는 소제목 1개는 제외 |
+| pattern (구문 ①) | 108 | 27블록 × 4 |
 | sentence (구문 ②) | 466 | 번호 한 줄 문장. 부사절 목록(`When I was…`), 표 제목, 잘린 문장은 제외 |
 | sentence_alt (구문 ③) | 81 | `/`로 나뉜 한글 2개 + 영어 1개 |
-| dialogue (대화) | 360 | 172개 대화의 턴. Dale's Class 페이지만 사용 (Lincoln's Class 페이지 제외) |
-| **합계** | **1,099** | |
+| dialogue (대화) | 360 | 172개 대화의 턴. Dale's Class 페이지만 사용 |
+| review (Daily Review) | 97 | 굵은 글씨 기준 18 Day, Day 2~19 |
+| **합계** | **1,459** | `source: "generated"` 178개 포함 |
 
-**아직 넣지 않은 것:** ④(Delta Review 한 줄 쌍), 느낌 표현, Expressions. 원시 데이터는 `private-data/phrases-raw.json`에 있다.
+`answers_mode: "ordered_words"` 항목은 57개입니다.
+
+**아직 넣지 않은 것:** ④(Delta Review 한 줄 쌍), 느낌 표현, Expressions. 원시 데이터는 `private-data/phrases-raw.json`에 있습니다.
 
 ## 대화 규칙 (dialogue)
 

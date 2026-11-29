@@ -23,7 +23,7 @@
   :root[data-theme="dark"] { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #111a2e; --line: #26324b; --accent: #3b63e0; --accent-fg: #ffffff; --navy: #8fa6ff; --ok: #4ade80; --bad: #f87171; --banner: #1a2748; --sound: #f5b301; }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(10px, 2.4vh, 22px); }
+  html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(10px, 1.6vh, 22px); }
   body { margin: 0; min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
   /* 휴대폰 기준(아이폰 15 이후 393×852, 갤럭시 S 시리즈 360~430폭): 폭은 화면에 맞추고 노치·하단 안전 영역을 피한다 */
   main { box-sizing: border-box; width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto;
@@ -52,6 +52,7 @@
   .field label { font-size: 14px; color: var(--muted); }
   select, input[type="text"] { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); width: 100%; }
   .status { min-height: 1.5em; margin-top: 8px; }
+  #import-status { white-space: pre-line; }
   #setup-status:empty { display: none; }
   /* 학습 화면 */
   .progress { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
@@ -84,9 +85,24 @@
   .track .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
   .style-pill[aria-checked="true"] .track { background: var(--accent); }
   .style-pill[aria-checked="true"] .track .knob { left: 21px; }
+  /* 홈 상단: 선택 범위와 종류별 문항 수 (제목 아래, 학습모드 위) */
+  /* 왼쪽: 선택 범위 → 오른쪽: 선택한 학습모드의 문항 수 (강조 알약). 홈은 스크롤 없이 한 화면이라 한 줄로 둔다 */
+  /* 글자 크기는 섹션 라벨(.seg-label, 15px 굵게)과 맞춘다. 테두리·배경으로 다른 영역과 구분한다. */
+  /* 위: 선택범위 라벨 / 아래: 범위 값(왼쪽) + 문항 수 알약(오른쪽) */
+  .scope-summary { padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--banner); }
+  .scope-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .scope-range-text { font-size: 20px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+  .scope-count { flex: none; display: inline-flex; align-items: baseline; gap: 3px; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); white-space: nowrap; }
+  .scope-count span { font-size: 14px; font-weight: 700; }
+  .scope-count strong { font-size: 24px; font-weight: 800; line-height: 1.2; }
   .seg-label { font-size: 15px; font-weight: 700; color: var(--fg); margin: var(--gap) 0 8px; }
   .seg { display: flex; gap: 6px; }
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
+  /* 학습모드 탭은 한 줄(높이 44px)로 고정한다. "Daily Review"가 줄바꿈되면 53px로 커진다. */
+  #seg-section .btn { white-space: nowrap; font-size: 16px; padding: 0 4px; }
+  /* 홈 높이 통일: 선택 버튼·Day 선택·오답노트 보기 50px, 이어서 진행하기·시작하기 60px (상단 영작/플래시·다크 버튼 제외) */
+  #home-view .seg .btn, #home-view .day-sel, #home-view .wrong-entry { min-height: 50px; }
+  #home-view .start-row .btn { min-height: 60px; }
   .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
   .day-sel { flex: 1; min-width: 0; }
   .study-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -98,9 +114,15 @@
   .study-card .prompt, .study-card .prompt-alt, .study-card .muted { text-align: center; }
   .study-card .answer { text-align: center; }
   .study-card .answer-input { text-align: center; }
-  .study-card .actions { justify-content: center; }
+  /* 카드 안의 하단 버튼 줄은 카드 색으로 맞춘다 (바깥 화면 배경색이 띠로 보이지 않게) */
+  .study-card .actions { justify-content: center; background: var(--card); }
   .answer-input { min-height: 56px; font-size: 18px; border-radius: 14px; }
-  .sound-btn { width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--sound); color: #1d1d1b; font-size: 22px; flex: none; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+  /* 듣기 버튼: 앱 톤(네이비 테두리·연한 배경)에 맞추고, 하단 줄에서 2:8 비율(듣기 2 · 다음 8) */
+  /* 다음 버튼과 같은 글자 크기(18px)·굵기·높이(52px)·세로 가운데 정렬 */
+  .sound-btn { height: 52px; min-width: 0; padding: 0 6px; border-radius: 14px; border: 1.5px solid var(--navy); background: var(--card); color: var(--navy); font-size: 18px; font-weight: 700; line-height: 1; box-shadow: none; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .sound-btn span { font-size: 18px; line-height: 1; }
+  .actions .sound-btn { flex: 3 1 0; min-width: 44px; }
+  .actions .sound-btn ~ .btn { flex: 7 1 0; font-weight: 700; }
   .sound-btn.hidden { display: none !important; }
   .actions { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; align-items: center; }
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
@@ -108,7 +130,7 @@
   #study-banner, #flash-banner { text-align: center; }
   main { display: flex; flex-direction: column; }
   #home-view:not(.hidden) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-  .data-foot { margin-top: auto; padding-top: var(--gap); text-align: center; font-size: 13px; color: var(--muted); }
+  .data-foot { margin-top: auto; padding-top: 4px; text-align: center; font-size: 13px; color: var(--muted); }
   .link-btn { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; min-height: 44px; padding: 0 8px; }
   .start-row { display: flex; gap: 10px; margin-top: var(--gap); padding-top: var(--gap); border-top: 2px solid var(--navy); }
   .start-row .btn { min-width: 0; }
@@ -121,6 +143,21 @@
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
   .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
   .wrong-day { margin-bottom: 10px; }
+  /* 오답노트 풀기 줄: 위에 전체 선택, 아래에 전체 폭 풀기 버튼 */
+  /* 오답노트: 화면을 세로로 채우고, CSV 카드는 맨 아래에 붙인다 */
+  #wrong-view:not(.hidden) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  #wrong-days { flex: none; }
+  .wrong-export-card { margin-top: auto; margin-bottom: 0; padding: 10px 12px; }
+  .wrong-export-card p { font-size: 14px; margin: 0 0 6px !important; }
+  .wrong-export-card .row { margin-top: 0; }
+  #wrong-status:empty { display: none; }
+  .wrong-bar { display: flex; align-items: center; gap: 8px; margin-top: 22px; margin-bottom: 14px; }
+  .wrong-bar-body { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wrong-all-text { min-height: 44px; display: flex; align-items: center; font-size: 15px; color: var(--fg); cursor: pointer; }
+  .wrong-bar #wrong-run { flex: none; min-height: 48px; padding: 0 18px; font-size: 16px; font-weight: 700; border-radius: 14px; white-space: nowrap; }
+  .wrong-all input, .day-check input { width: 22px; height: 22px; accent-color: var(--navy); margin: 0; }
+  /* 체크박스는 왼쪽 끝(화면 여백 = 제목 "P" 왼쪽 선)에 붙인다. 열 너비 29px = 체크박스 22px + 여백 7px, 카드와의 간격 8px → 체크박스 오른쪽 빈 공간 약 15px */
+  .day-check { width: 29px; min-width: 29px; min-height: 44px; display: flex; align-items: center; justify-content: flex-start; flex: none; }
   .day-row { display: flex; gap: 8px; align-items: stretch; }
   .day-row .day-btn { flex: 1; margin-bottom: 0; font-size: 17px; }
   .day-row .btn { min-width: 104px; }
@@ -157,7 +194,7 @@
     <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
   </header>
 
-  <h1 class="app-title"><span class="app-org">PSE - The</span> Gamma Study</h1>
+  <h1 class="app-title"><span class="app-org" id="app-org">PSE - The</span> <span id="app-name">Gamma Study</span></h1>
 
   <!-- 1) 데이터 없음: 불러오기 -->
   <section id="import-view" class="card hidden">
@@ -171,6 +208,13 @@
 
   <!-- 2) 홈 = 시작 화면: 고르고 바로 시작 -->
   <section id="home-view" class="hidden">
+    <!-- 선택 범위(왼쪽 위) → 종류별 문항 수(왼쪽→오른쪽) -->
+    <div id="scope-summary" class="scope-summary" aria-live="polite">
+      <div class="scope-row">
+        <strong id="scope-range-text" class="scope-range-text"></strong>
+        <div class="scope-count"><span id="scope-count-label"></span><strong id="scope-count-num">0</strong><span>문항</span></div>
+      </div>
+    </div>
     <div class="seg-label">학습모드</div>
     <div class="seg" id="seg-section">
       <button class="btn" data-section="vocab">단어</button>
@@ -211,7 +255,6 @@
     <select id="order-select" class="hidden"><option value="seq">순서대로</option><option value="rand">랜덤</option></select>
 
     <div class="data-foot">
-      <div id="data-summary"></div>
       <button id="reimport" class="link-btn">데이터 다시 불러오기</button>
     </div>
   </section>
@@ -239,8 +282,8 @@
 
       <div class="actions">
         <button id="check-btn" class="btn primary">확인</button>
-        <button id="speak-btn" class="sound-btn hidden" aria-label="영어 듣기">🔊</button>
-        <button id="next-btn" class="btn hidden">다음</button>
+        <button id="speak-btn" class="sound-btn hidden" aria-label="영어 듣기"><span aria-hidden="true">🔊</span> 듣기</button>
+        <button id="next-btn" class="btn primary hidden">다음</button>
       </div>
     </div>
   </section>
@@ -252,7 +295,7 @@
       <div class="bar"><div id="flash-bar"></div></div>
       <div class="progress" id="flash-progress"></div>
     </div>
-    <div class="banner" id="flash-banner">플래시카드 · 카드를 눌러 영어를 확인해 보세요</div>
+    <div class="banner" id="flash-banner">플래시카드: 카드를 눌러 영어를 확인해 보세요</div>
     <div class="flash-card" id="flash-card" role="button" tabindex="0" aria-label="카드 뒤집기">
       <div class="muted hidden" id="flash-context" style="margin-bottom:8px;word-break:break-word"></div>
       <div class="emoji hidden" id="flash-emoji" aria-hidden="true"></div>
@@ -262,7 +305,7 @@
       <div class="tap" id="flash-tap">카드를 누르면 영어가 보입니다</div>
     </div>
     <div class="actions">
-      <button id="flash-speak" class="sound-btn hidden" aria-label="영어 듣기">🔊</button>
+      <button id="flash-speak" class="sound-btn hidden" aria-label="영어 듣기"><span aria-hidden="true">🔊</span> 듣기</button>
       <button id="flash-next" class="btn primary">다음</button>
     </div>
   </section>
@@ -274,11 +317,20 @@
       <button class="btn" data-sec="pattern">구문</button>
       <button class="btn" data-sec="review">Daily Review</button>
     </div>
-    <p class="guide">Day를 누르면 틀린 문항 목록이 펼쳐집니다.</p>
+    <!-- 체크한 Day를 한꺼번에 풀기: 단어/구문 탭 바로 아래 -->
+    <!-- 줄 구조는 Day 줄(체크박스 열 + 카드 열)과 같다: 체크박스는 Day 체크 열, 글자·버튼은 카드 열 -->
+    <div class="wrong-bar">
+      <div class="day-check"><input type="checkbox" id="wrong-check-all" aria-label="전체 선택"></div>
+      <div class="wrong-bar-body">
+        <label class="wrong-all-text" for="wrong-check-all">전체 선택</label>
+        <button id="wrong-run" class="btn primary" disabled>선택한 Day 풀기</button>
+      </div>
+    </div>
+    <p class="guide">각 Day별 드롭다운 버튼을 누르면 오답목록을 볼 수 있습니다.</p>
     <div id="wrong-days"></div>
     </div>
-    <div class="card">
-      <p class="muted" style="margin:0 0 8px">전체 오답을 CSV 파일로 저장합니다. 엑셀이나 구글 시트에서 바로 열 수 있습니다.</p>
+    <div class="card wrong-export-card">
+      <p class="muted" style="margin:0 0 8px">전체 오답을 CSV 파일로 저장하여, 엑셀/구글시트에서 열 수 있습니다.</p>
       <div class="row">
         <button id="wrong-export" class="btn primary">CSV로 내보내기</button>
       </div>
@@ -438,8 +490,17 @@
   }
 
   // ---- 홈 / 가져오기 ----
+  // 제목은 데이터 파일의 title에서 읽는다 (예: gamma-data.json → "PSE - The Gamma Study", beta-data.json → "PSE - The Beta Study")
+  function applyTitle(data) {
+    var t = (data && data.title) || {};
+    var prefix = (typeof t.prefix === 'string' && t.prefix) ? t.prefix : 'PSE - The';
+    var name = (typeof t.name === 'string' && t.name) ? t.name : 'Study';
+    $('app-org').textContent = prefix;
+    $('app-name').textContent = name;
+    document.title = prefix + ' ' + name;
+  }
   function showHome() {
-    $('data-summary').textContent = summaryText(state.data);
+    applyTitle(state.data);
     selectSection(state.mode || 'vocab');
     setView('home-view');
   }
@@ -464,7 +525,10 @@
       showImport('불러오지 못했습니다: ' + (e && e.message ? e.message : e));
     });
   });
-  $('reimport').addEventListener('click', function () { showImport('새 파일을 선택하면 기존 데이터를 덮어씁니다.'); });
+  // 데이터 현황은 홈 대신 "다시 불러오기" 화면에서 보여 준다
+  $('reimport').addEventListener('click', function () {
+    showImport('현재 데이터: ' + summaryText(state.data) + '\n새 파일을 선택하면 기존 데이터를 덮어씁니다.');
+  });
   // ---- 진행 저장: 섹션(단어 · 구문 · Daily Review)마다 따로 저장한다 ----
   // 구조: { vocab: {...}, pattern: {...}, review: {...} }. 오답 다시 풀기는 저장하지 않는다.
   var PROGRESS_KEY = 'progress';
@@ -548,6 +612,14 @@
     state.data.items.forEach(function (x) { if (x.book === book) days[x.day] = true; });
     return Object.keys(days).map(Number).sort(function (a, b) { return a - b; });
   }
+  // 저장된 Day 값(문자열)을 목록에서 찾는다. 없으면 그 값 이상인 첫 Day, 그것도 없으면 마지막 Day. 빈 값은 null.
+  function nearestDay(days, raw) {
+    if (raw === '' || raw === null || raw === undefined) return null;
+    var want = Number(raw);
+    if (days.indexOf(want) !== -1) return want;
+    for (var i = 0; i < days.length; i++) if (days[i] >= want) return days[i];
+    return days[days.length - 1];
+  }
   function fillSelect(sel, values, labelFn, selected) {
     sel.innerHTML = '';
     values.forEach(function (v) {
@@ -560,7 +632,7 @@
   function dayLabel(book) {
     return function (d) {
       var t = book === 'class' && state.data.topics ? state.data.topics[pad(d)] : '';
-      return 'Day ' + (book === 'class' ? pad(d) : d) + (t ? '. ' + t : '');
+      return 'Day ' + pad(d) + (t ? '. ' + t : '');
     };
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -571,11 +643,14 @@
     $('day-label').textContent = single ? 'Day선택' : '기간선택';
     $('tilde').classList.toggle('hidden', single);
     if (single) $('day-to').value = $('day-from').value;
+    updateScopeSummary();
   }
   $('scope-select').addEventListener('change', applyScope);
   $('day-from').addEventListener('change', function () {
     if ($('scope-select').value === 'single') $('day-to').value = this.value;
+    updateScopeSummary();
   });
+  $('day-to').addEventListener('change', updateScopeSummary);
 
   // 홈에서 학습을 고른다: 섹션을 바꾸면 Day 목록과 이어하기 카드가 함께 바뀐다
   function selectSection(modeKey) {
@@ -583,10 +658,14 @@
     state.mode = modeKey;
     var days = dayOptions(m.book);
     var lf = dayLabel(m.book);
-    var prev = Number($('day-from').value);
-    var keep = days.indexOf(prev) !== -1 ? prev : days[0];
-    fillSelect($('day-from'), days, lf, keep);
-    fillSelect($('day-to'), days, lf, days[days.length - 1]);
+    // 사용자가 정한 기간은 학습모드를 바꿔도 유지한다. 새 목록에 없는 Day만 가장 가까운 Day로 옮긴다.
+    var from = nearestDay(days, $('day-from').value);
+    var to = nearestDay(days, $('day-to').value);
+    if (from === null) from = days[0];
+    if (to === null) to = days[days.length - 1];
+    if (to < from) to = from;
+    fillSelect($('day-from'), days, lf, from);
+    fillSelect($('day-to'), days, lf, to);
     applyScope();
     $('setup-status').textContent = '';
     renderSetupResume(modeKey);
@@ -634,16 +713,37 @@
     if (saved === 'write' || saved === 'flash') $('style-select').value = saved;
   })();
 
-  function buildPool() {
-    var m = MODES[state.mode];
+  // 현재 고른 범위(Day 시작~끝). 단일 Day면 시작과 끝이 같다.
+  function currentRange() {
     var from = Number($('day-from').value);
     var to = $('scope-select').value === 'single' ? from : Number($('day-to').value);
-    var kinds = m.kinds;
-    var pool = state.data.items.filter(function (x) {
-      return x.book === m.book && kinds.indexOf(x.kind) !== -1 && x.day >= from && x.day <= to;
+    return { from: from, to: to };
+  }
+  // 학습 종류의 문항 목록 (시작하기와 홈 개수 표시가 같은 조건을 쓴다)
+  function poolFor(modeKey, from, to) {
+    var m = MODES[modeKey];
+    return state.data.items.filter(function (x) {
+      return x.book === m.book && m.kinds.indexOf(x.kind) !== -1 && x.day >= from && x.day <= to;
     });
+  }
+  function buildPool() {
+    var r = currentRange();
+    var pool = poolFor(state.mode, r.from, r.to);
     if ($('order-select').value === 'rand') pool = randomOrder(pool);
     return pool;
+  }
+  // 홈 상단: 선택 범위와, 지금 고른 학습모드의 문항 수만 보여 준다 (드롭다운 표기와 맞춘다)
+  function updateScopeSummary() {
+    if (!state.data || !MODES[state.mode]) return;
+    var r = currentRange();
+    var m = MODES[state.mode];
+    // 범위 표시는 항상 두 자리 (Day 02 ~ Day 03). 드롭다운 목록의 표기는 그대로 둔다.
+    var fmt = pad;
+    $('scope-range-text').textContent = r.from === r.to
+      ? 'Day ' + fmt(r.from)
+      : 'Day ' + fmt(r.from) + '~' + fmt(r.to);
+    $('scope-count-label').textContent = m.title;
+    $('scope-count-num').textContent = poolFor(state.mode, r.from, r.to).length;
   }
   // 묶음(group) 단위로 섞는다. 대화는 묶음 안의 A/B 순서를 유지하고, 변형(①)은 묶음 안도 섞는다.
   function randomOrder(pool) {
@@ -698,7 +798,7 @@
     $('bar-fill').style.width = ((n - 1) / total * 100) + '%';
 
     // 프롬프트
-    $('study-banner').textContent = '영작모드 · ' + (item.context ? '앞 말에 맞춰 영어로 답해 보세요' : '한글 뜻을 보고 영어로 써 보세요');
+    $('study-banner').textContent = '영작모드: ' + (item.context ? '앞 말에 맞춰 영어로 답해 보세요' : '한글 뜻을 보고 영어로 써 보세요');
     setEmoji($('prompt-emoji'), item.emoji);
     var ctx = $('prompt-context');
     if (item.context) { ctx.textContent = item.context_role + ': ' + item.context; ctx.classList.remove('hidden'); }
@@ -772,7 +872,7 @@
     if (item.context) { fctx.textContent = item.context_role + ': ' + item.context; fctx.classList.remove('hidden'); }
     else { fctx.textContent = ''; fctx.classList.add('hidden'); }
     $('flash-front').textContent = item.ko + (item.ko_alt ? '\n또는 ' + item.ko_alt : '');
-    $('flash-banner').textContent = '플래시카드 · 카드를 눌러 영어를 확인해 보세요';
+    $('flash-banner').textContent = '플래시카드: 카드를 눌러 영어를 확인해 보세요';
     $('flash-back').textContent = item.en;
     $('flash-back').classList.add('hidden');
     var alts = (item.answers || []).filter(function (a) { return a !== item.en; });
@@ -876,6 +976,7 @@
       none.className = 'muted';
       none.textContent = SECTION_LABEL[sec] + '에서 틀린 문항이 없습니다.';
       box.appendChild(none);
+      updateWrongRun();
       return;
     }
     var lf = dayLabel(SECTION_BOOK[sec]);
@@ -902,13 +1003,18 @@
       toggle.appendChild(cnt);
       toggle.appendChild(chev);
 
-      var go = document.createElement('button');
-      go.className = 'btn primary';
-      go.textContent = '바로 풀기';
-      go.addEventListener('click', function () { startWrongStudy(sec, d); });
+      var pick = document.createElement('label');
+      pick.className = 'day-check';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'wrong-pick';
+      cb.value = d;
+      cb.setAttribute('aria-label', lf(Number(d)) + ' 선택');
+      cb.addEventListener('change', updateWrongRun);
+      pick.appendChild(cb);
 
+      row.appendChild(pick);
       row.appendChild(toggle);
-      row.appendChild(go);
       wrap.appendChild(row);
 
       var body = document.createElement('div');
@@ -925,6 +1031,18 @@
 
       box.appendChild(wrap);
     });
+    updateWrongRun();
+  }
+  // 체크한 Day 수와 문항 수로 풀기 버튼 상태를 맞춘다
+  function updateWrongRun() {
+    var sec = state.wrongSec, w = loadWrong()[sec] || {};
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-pick'));
+    var checked = boxes.filter(function (c) { return c.checked; });
+    var n = checked.reduce(function (s, c) { return s + (w[c.value] || []).length; }, 0);
+    var run = $('wrong-run');
+    run.disabled = !checked.length;
+    run.textContent = checked.length ? checked.length + '개 Day · ' + n + '문항 풀기' : '선택한 Day 풀기';
+    $('wrong-check-all').checked = boxes.length > 0 && checked.length === boxes.length;
   }
   function buildWrongBody(body, sec, day) {
     var ids = (loadWrong()[sec] || {})[day] || [];
@@ -959,15 +1077,18 @@
     actions.appendChild(clr);
     body.appendChild(actions);
   }
-  function startWrongStudy(sec, day) {
-    var ids = (loadWrong()[sec] || {})[day] || [];
+  // 선택한 Day들의 틀린 문항을 Day 순서대로 한 번에 푼다 (결과는 각 문항의 Day 목록에 반영)
+  function startWrongStudy(sec, days) {
+    var w = loadWrong()[sec] || {};
+    var ids = [];
+    days.forEach(function (d) { ids = ids.concat(w[d] || []); });
     var map = itemById();
     var items = ids.map(function (id) { return map[id]; }).filter(Boolean);
     if (!items.length) return;
     state.items = items;
     state.idx = 0;
     state.correct = 0;
-    state.scope = { wrong: true, sec: sec, day: day, style: 'write' };
+    state.scope = { wrong: true, sec: sec, day: days.join(','), style: 'write' };
     showItem();
     setView('study-view');
   }
@@ -1026,6 +1147,16 @@
     });
   });
   $('wrong-export').addEventListener('click', exportWrong);
+  $('wrong-check-all').addEventListener('change', function () {
+    document.querySelectorAll('#wrong-days .wrong-pick').forEach(function (c) { c.checked = this.checked; }, this);
+    updateWrongRun();
+  });
+  $('wrong-run').addEventListener('click', function () {
+    var days = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-pick:checked'))
+      .map(function (c) { return c.value; })
+      .sort(function (a, b) { return Number(a) - Number(b); });
+    if (days.length) startWrongStudy(state.wrongSec, days);
+  });
 
   function finish() {
     if (!(state.scope && state.scope.wrong)) clearProgress(state.mode);
