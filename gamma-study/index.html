@@ -94,6 +94,8 @@
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
   .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
   #study-banner, #flash-banner { text-align: center; }
+  .start-row { display: flex; gap: 10px; }
+  .start-row .btn { flex: 1 1 0; min-width: 0; }
   .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -175,15 +177,10 @@
       <button class="btn" data-order="rand">랜덤</button>
     </div>
 
-    <div class="card hidden" id="setup-resume" style="margin-top:14px">
-      <p id="setup-resume-text" style="margin:0 0 10px"></p>
-      <div class="row">
-        <button id="setup-resume-btn" class="btn primary">이어서 진행하기</button>
-        <button id="setup-restart-btn" class="btn">새로 진행하기</button>
-      </div>
+    <div class="start-row" style="margin-top:14px">
+      <button id="setup-resume-btn" class="btn big hidden">이어서 진행하기</button>
+      <button id="start-btn" class="btn primary big">시작하기</button>
     </div>
-
-    <button id="start-btn" class="btn primary big" style="margin-top:14px">시작하기</button>
     <div id="setup-status" class="status muted" role="status"></div>
 
     <!-- 값을 담는 숨김 선택 상자 (선택 버튼이 값을 바꾼다) -->
@@ -497,18 +494,15 @@
     };
     saveAllProgress(all);
   }
-  // 설정 화면: 이 섹션에 저장된 진행이 있으면 이어하기 / 새로 시작 선택 표시
+  // 저장된 진행이 있으면 시작하기 왼쪽에 '이어서 진행하기' 버튼을 보인다.
+  // 새로 시작하려면 시작하기를 누른다 (저장된 진행이 지워진다는 확인창이 뜬다).
   function renderSetupResume(sec) {
     var p = loadProgress(sec);
-    $('setup-resume').classList.toggle('hidden', !p);
+    var btn = $('setup-resume-btn');
+    btn.classList.toggle('hidden', !p);
     if (!p) return;
-    $('setup-resume-text').textContent = '저장된 진행: ' + p.label + ' (' + (p.idx + 1) + ' / ' + p.ids.length + ')';
-    $('setup-resume-btn').onclick = function () { resumeProgress(sec); };
-    $('setup-restart-btn').onclick = function () {
-      if (!confirm('저장된 진행을 지우고 새로 시작할까요?')) return;
-      clearProgress(sec);
-      renderSetupResume(sec);
-    };
+    btn.textContent = '이어서 진행하기 (' + (p.idx + 1) + '/' + p.ids.length + ')';
+    btn.onclick = function () { resumeProgress(sec); };
   }
   function resumeProgress(sec) {
     var p = loadProgress(sec);

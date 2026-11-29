@@ -158,12 +158,12 @@ async function main() {
       await goHome(page);
       await page.waitForSelector('#home-view:not(.hidden)');
       await page.click('#seg-section [data-section="vocab"]');
-      check('단어 설정에 이어하기 카드 표시', await visible(page, '#setup-resume'));
-      const progressText = await page.textContent('#setup-resume-text');
-      check('이어하기 문구에 진행률 표시', progressText.includes('단어') && progressText.includes('/'), progressText);
+      check('단어 시작 옆에 이어서 진행하기 버튼 표시', await visible(page, '#setup-resume-btn'));
+      const progressText = await page.textContent('#setup-resume-btn');
+      check('이어서 진행하기 버튼에 진행률 표시', progressText.includes('/'), progressText);
       await goHome(page);
       await page.click('#seg-section [data-section="pattern"]');
-      check('구문 설정에는 단어 진행 카드가 없음', !(await visible(page, '#setup-resume')));
+      check('구문에는 단어 진행 버튼이 없음', !(await visible(page, '#setup-resume-btn')));
       await goHome(page);
       await page.click('#seg-section [data-section="vocab"]');
       await page.click('#setup-resume-btn');
