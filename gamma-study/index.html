@@ -143,7 +143,7 @@
       <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
       <button id="style-toggle" class="pill style-pill" role="switch" aria-checked="false" aria-label="영작모드">
         <span class="style-icon" aria-hidden="true">✏️</span>
-        <span class="style-label" id="style-label">플래시</span>
+        <span class="style-label" id="style-label">플래시카드</span>
       </button>
     </div>
     <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
@@ -246,7 +246,7 @@
       <div class="bar"><div id="flash-bar"></div></div>
       <div class="progress" id="flash-progress"></div>
     </div>
-    <div class="banner" id="flash-banner">카드를 눌러 영어를 확인해 보세요</div>
+    <div class="banner" id="flash-banner">플래시카드 · 카드를 눌러 영어를 확인해 보세요</div>
     <div class="flash-card" id="flash-card" role="button" tabindex="0" aria-label="카드 뒤집기">
       <div class="muted hidden" id="flash-context" style="margin-bottom:8px;word-break:break-word"></div>
       <div class="emoji hidden" id="flash-emoji" aria-hidden="true"></div>
@@ -597,7 +597,7 @@
     $('style-toggle').setAttribute('aria-checked', String($('style-select').value === 'write'));
     mark('seg-scope', 'data-scope', $('scope-select').value);
     var isWrite = $('style-select').value === 'write';
-    $('style-label').textContent = isWrite ? '영작' : '플래시';
+    $('style-label').textContent = isWrite ? '영작' : '플래시카드';
     // 영작은 연필(가로 뒤집기), 플래시는 카드 묶음
     var icon = document.querySelector('#style-toggle .style-icon');
     icon.textContent = isWrite ? '✏️' : '🗂️';
@@ -766,7 +766,7 @@
     if (item.context) { fctx.textContent = item.context_role + ': ' + item.context; fctx.classList.remove('hidden'); }
     else { fctx.textContent = ''; fctx.classList.add('hidden'); }
     $('flash-front').textContent = item.ko + (item.ko_alt ? '\n또는 ' + item.ko_alt : '');
-    $('flash-banner').textContent = '플래시 · 카드를 눌러 영어를 확인해 보세요';
+    $('flash-banner').textContent = '플래시카드 · 카드를 눌러 영어를 확인해 보세요';
     $('flash-back').textContent = item.en;
     $('flash-back').classList.add('hidden');
     var alts = (item.answers || []).filter(function (a) { return a !== item.en; });
