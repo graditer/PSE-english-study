@@ -74,7 +74,8 @@
   .style-pill .style-label { font-size: 12px; font-weight: 700; line-height: 1; }
   .style-pill[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .style-icon { font-size: 26px; line-height: 1; display: inline-block; transform: scaleX(-1); }
-  .theme-icon { font-size: 20px; line-height: 1; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .theme-icon { font-size: 20px; line-height: 1; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); background: var(--card); }
+  .theme-icon[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
   .track { position: relative; display: inline-block; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background .15s; }
   .track .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
   .style-pill[aria-checked="true"] .track { background: var(--accent); }
@@ -1055,7 +1056,7 @@
   }
   function renderTheme() {
     var on = isDark();
-    $('theme-toggle').textContent = on ? '☀️' : '🌙';
+    $('theme-toggle').textContent = on ? '🌙' : '☀️';
     $('theme-toggle').setAttribute('aria-checked', String(on));
   }
   $('theme-toggle').addEventListener('click', function () {
