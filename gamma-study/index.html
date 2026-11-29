@@ -58,7 +58,7 @@
   .answer .verdict { font-weight: 700; margin-bottom: 4px; }
   .answer.ok .verdict { color: var(--ok); }
   .answer.bad .verdict { color: var(--bad); }
-  .answer .en { font-size: 17px; word-break: break-word; }
+  .answer .en { font-size: 22px; font-weight: 700; color: var(--navy); word-break: break-word; line-height: 1.4; }
   .answer .alts { font-size: 13px; color: var(--muted); margin-top: 4px; word-break: break-word; }
   textarea.answer-input { width: 100%; min-height: 72px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); resize: vertical; }
   .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -116,7 +116,8 @@
   .wrong-item .ko { font-size: 15px; word-break: keep-all; }
   .wrong-item .en { font-size: 14px; color: var(--muted); }
   .flash-card .front { font-size: 24px; font-weight: 700; word-break: break-word; }
-  .flash-card .back { font-size: 18px; word-break: keep-all; }
+  .flash-card .back { font-size: 24px; font-weight: 700; color: var(--navy); word-break: break-word; line-height: 1.4; }
+  .flash-card.revealed #flash-front { font-size: 16px; font-weight: 500; color: var(--muted); margin-bottom: 10px; }
   .flash-card .alts { font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-word; }
   .flash-card .tap { font-size: 13px; color: var(--muted); margin-top: 14px; }
 </style>
@@ -760,6 +761,7 @@
   }
   function showFlashBack(on) {
     var item = state.items[state.idx];
+    $('flash-card').classList.toggle('revealed', on);
     $('flash-back').classList.toggle('hidden', !on);
     $('flash-tap').classList.toggle('hidden', on);
     $('flash-alts').classList.toggle('hidden', !on || !$('flash-alts').textContent);
