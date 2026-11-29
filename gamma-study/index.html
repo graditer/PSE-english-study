@@ -66,6 +66,11 @@
   .flash-card { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 20px; cursor: pointer; }
   .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .seg-label { font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+  .seg { display: flex; gap: 6px; }
+  .seg .btn { flex: 1 1 0; padding: 0 6px; }
+  .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+  .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
   .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
@@ -111,42 +116,28 @@
     <div id="import-status" class="status muted" role="status"></div>
   </section>
 
-  <!-- 2) 홈 -->
+  <!-- 2) 홈 = 시작 화면: 고르고 바로 시작 -->
   <section id="home-view" class="hidden">
-    <button class="menu" data-go="vocab"><strong>단어</strong><span>한글 → 영어 영작 (Day별)</span></button>
-    <button class="menu" data-go="pattern"><strong>구문</strong><span>번호 문장 영작 · 변형(평서·의문·부정·부정 의문)</span></button>
-    <button class="menu" data-go="review"><strong>Daily Review</strong><span>Review 교재 97문장 · 범위 선택</span></button>
-    <button class="menu" data-go="wrong"><strong>오답노트</strong><span>영작에서 틀린 문항 · Day별 모아 보기</span></button>
-    <div class="card">
-      <div class="muted" id="data-summary"></div>
-      <div class="row" style="margin-top:8px">
-        <button id="reimport" class="btn">데이터 다시 불러오기</button>
-      </div>
+    <div class="seg-label">학습</div>
+    <div class="seg" id="seg-section">
+      <button class="btn" data-section="vocab">단어</button>
+      <button class="btn" data-section="pattern">구문</button>
+      <button class="btn" data-section="review">Daily Review</button>
     </div>
-  </section>
 
-  <!-- 3) 범위 설정 -->
-  <section id="setup-view" class="card hidden">
-    <h2 id="setup-title" style="font-size:17px;margin:0 0 12px"></h2>
-    <div class="card hidden" id="setup-resume">
-      <p id="setup-resume-text" style="margin:0 0 10px"></p>
-      <div class="row">
-        <button id="setup-resume-btn" class="btn primary">이어서 진행하기</button>
-        <button id="setup-restart-btn" class="btn">새로 진행하기</button>
-      </div>
+    <div class="seg-label">방식</div>
+    <div class="seg" id="seg-style">
+      <button class="btn" data-style="write">영작</button>
+      <button class="btn" data-style="flash">Flash card</button>
     </div>
-    <div class="field" id="type-field">
-      <label for="type-select">문제 종류</label>
-      <select id="type-select"></select>
+
+    <div class="seg-label">범위</div>
+    <div class="seg" id="seg-scope">
+      <button class="btn" data-scope="single">단일 Day</button>
+      <button class="btn" data-scope="range">기간</button>
     </div>
-    <div class="field">
-      <label for="scope-select">범위</label>
-      <select id="scope-select">
-        <option value="single">단일 Day</option>
-        <option value="range">기간 (여러 Day)</option>
-      </select>
-    </div>
-    <div class="field">
+
+    <div class="field" style="margin-top:12px">
       <label id="day-from-label" for="day-from">Day</label>
       <select id="day-from"></select>
     </div>
@@ -154,24 +145,38 @@
       <label for="day-to">끝 Day</label>
       <select id="day-to"></select>
     </div>
-    <div class="field hidden" id="style-field">
-      <label for="style-select">방식</label>
-      <select id="style-select">
-        <option value="write">영작 (한글 → 영어 입력)</option>
-        <option value="flash">Flash card (한글 → 영어 떠올리기)</option>
-      </select>
+
+    <div class="seg-label">출제 순서</div>
+    <div class="seg" id="seg-order">
+      <button class="btn" data-order="seq">순서대로</button>
+      <button class="btn" data-order="rand">랜덤</button>
     </div>
-    <div class="field">
-      <label for="order-select">출제 순서</label>
-      <select id="order-select">
-        <option value="seq">순서대로</option>
-        <option value="rand">랜덤</option>
-      </select>
+
+    <div class="card hidden" id="setup-resume" style="margin-top:14px">
+      <p id="setup-resume-text" style="margin:0 0 10px"></p>
+      <div class="row">
+        <button id="setup-resume-btn" class="btn primary">이어서 진행하기</button>
+        <button id="setup-restart-btn" class="btn">새로 진행하기</button>
+      </div>
     </div>
-    <div class="row">
-      <button id="start-btn" class="btn primary">시작하기</button>
+
+    <button id="start-btn" class="btn primary big" style="margin-top:14px">시작하기</button>
+    <div id="setup-status" class="status muted" role="status"></div>
+
+    <!-- 값을 담는 숨김 선택 상자 (선택 버튼이 값을 바꾼다) -->
+    <select id="scope-select" class="hidden"><option value="single">단일 Day</option><option value="range">기간</option></select>
+    <select id="style-select" class="hidden"><option value="write">영작</option><option value="flash">Flash card</option></select>
+    <select id="order-select" class="hidden"><option value="seq">순서대로</option><option value="rand">랜덤</option></select>
+
+    <div style="margin-top:20px">
+      <button id="wrong-btn" class="btn" style="width:100%">오답노트</button>
     </div>
-    <div id="setup-status" class="status muted"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="muted" id="data-summary"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="reimport" class="btn">데이터 다시 불러오기</button>
+      </div>
+    </div>
   </section>
 
   <!-- 4) 학습 -->
@@ -364,7 +369,7 @@
   function $(id) { return document.getElementById(id); }
 
   function setView(name) {
-    ['import-view', 'home-view', 'setup-view', 'study-view', 'flash-view', 'wrong-view', 'done-view'].forEach(function (id) {
+    ['import-view', 'home-view', 'study-view', 'flash-view', 'wrong-view', 'done-view'].forEach(function (id) {
       $(id).classList.toggle('hidden', id !== name);
     });
     $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
@@ -389,6 +394,7 @@
   function showHome() {
     $('data-summary').textContent = summaryText(state.data);
     setView('home-view');
+    selectSection(state.mode || 'vocab');
   }
   function showImport(msg) {
     setView('import-view');
@@ -526,56 +532,55 @@
     if ($('scope-select').value === 'single') $('day-to').value = this.value;
   });
 
-  function openSetup(modeKey) {
+  // 홈에서 학습을 고른다: 섹션을 바꾸면 Day 목록과 이어하기 카드가 함께 바뀐다
+  function selectSection(modeKey) {
     var m = MODES[modeKey];
     state.mode = modeKey;
-    $('setup-title').textContent = m.title + ' 설정';
-    $('setup-status').textContent = '';
-    $('style-field').classList.toggle('hidden', modeKey === 'review' ? false : (modeKey !== 'vocab' && modeKey !== 'pattern'));
-    $('style-select').value = 'write';
-    $('scope-select').value = 'single';
-    applyScope();
-    renderSetupResume(modeKey);
-    if (m.types) {
-      $('type-field').classList.remove('hidden');
-      fillSelect($('type-select'), m.types.map(function (t) { return t.value; }), function (v) {
-        return m.types.filter(function (t) { return t.value === v; })[0].label;
-      }, 'all');
-    } else {
-      $('type-field').classList.add('hidden');
-    }
     var days = dayOptions(m.book);
     var lf = dayLabel(m.book);
-    fillSelect($('day-from'), days, lf, days[0]);
+    var prev = Number($('day-from').value);
+    var keep = days.indexOf(prev) !== -1 ? prev : days[0];
+    fillSelect($('day-from'), days, lf, keep);
     fillSelect($('day-to'), days, lf, days[days.length - 1]);
-    setView('setup-view');
+    applyScope();
+    $('setup-status').textContent = '';
+    renderSetupResume(modeKey);
+    renderHomeChoices();
   }
-
-  document.querySelectorAll('.menu[data-go]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var go = this.getAttribute('data-go');
-      if (go === 'wrong') showWrong(); else openSetup(go);
+  // 선택 버튼의 현재 값 표시
+  function renderHomeChoices() {
+    function mark(groupId, attr, value) {
+      document.querySelectorAll('#' + groupId + ' [' + attr + ']').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute(attr) === value);
+      });
+    }
+    mark('seg-section', 'data-section', state.mode);
+    mark('seg-style', 'data-style', $('style-select').value);
+    mark('seg-scope', 'data-scope', $('scope-select').value);
+    mark('seg-order', 'data-order', $('order-select').value);
+  }
+  function bindChoices() {
+    document.querySelectorAll('#seg-section [data-section]').forEach(function (b) {
+      b.addEventListener('click', function () { selectSection(this.getAttribute('data-section')); });
     });
-  });
-
-  $('day-from').addEventListener('change', function () {
-    var from = Number(this.value), to = Number($('day-to').value);
-    if (to < from) $('day-to').value = this.value;
-  });
-  $('day-to').addEventListener('change', function () {
-    var to = Number(this.value), from = Number($('day-from').value);
-    if (to < from) $('day-from').value = this.value;
-  });
+    document.querySelectorAll('#seg-style [data-style]').forEach(function (b) {
+      b.addEventListener('click', function () { $('style-select').value = this.getAttribute('data-style'); renderHomeChoices(); });
+    });
+    document.querySelectorAll('#seg-scope [data-scope]').forEach(function (b) {
+      b.addEventListener('click', function () { $('scope-select').value = this.getAttribute('data-scope'); applyScope(); renderHomeChoices(); });
+    });
+    document.querySelectorAll('#seg-order [data-order]').forEach(function (b) {
+      b.addEventListener('click', function () { $('order-select').value = this.getAttribute('data-order'); renderHomeChoices(); });
+    });
+    $('wrong-btn').addEventListener('click', showWrong);
+  }
+  bindChoices();
 
   function buildPool() {
     var m = MODES[state.mode];
     var from = Number($('day-from').value);
     var to = $('scope-select').value === 'single' ? from : Number($('day-to').value);
     var kinds = m.kinds;
-    if (m.types) {
-      var t = m.types.filter(function (x) { return x.value === $('type-select').value; })[0];
-      kinds = t.kinds;
-    }
     var pool = state.data.items.filter(function (x) {
       return x.book === m.book && kinds.indexOf(x.kind) !== -1 && x.day >= from && x.day <= to;
     });
@@ -610,7 +615,7 @@
     state.items = pool;
     state.idx = 0;
     state.correct = 0;
-    state.scope = { mode: state.mode, scope: $('scope-select').value, from: $('day-from').value, type: $('type-select').value, order: $('order-select').value, style: $('style-select').value };
+    state.scope = { mode: state.mode, scope: $('scope-select').value, from: $('day-from').value, order: $('order-select').value, style: $('style-select').value };
     startSession();
   });
 

@@ -42,6 +42,15 @@ async function loadData(page, data) {
 }
 
 const visible = (page, sel) => page.isVisible(sel);
+// 학습 화면에서만 '← 홈'을 누른다 (홈에서는 버튼이 숨겨짐)
+async function goHome(page) {
+  if (await page.isVisible('#home-btn')) await page.click('#home-btn');
+  await page.waitForSelector('#home-view:not(.hidden)');
+}
+// 숨김 선택 상자에 값을 넣고 change를 발생시킨다 (화면의 선택 버튼이 하는 일과 같다)
+async function setSel(page, sel, val) {
+  await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('change')); }, [sel, val]);
+}
 
 async function main() {
   if (!fs.existsSync(DATA_PATH)) {
@@ -62,8 +71,8 @@ async function main() {
       check('처음 실행 시 불러오기 화면 표시', await visible(page, '#import-view'));
       await loadData(page, data);
       check('데이터 저장 후 홈 표시', await visible(page, '#home-view'));
-      const menus = await page.$$eval('.menu[data-go]', (els) => els.map((e) => e.dataset.go));
-      check('홈 메뉴 단어/구문/Review/오답노트', ['vocab', 'pattern', 'review', 'wrong'].every((m) => menus.includes(m)) || menus.length >= 3, menus.join(','));
+      const menus = await page.$$eval('#seg-section [data-section]', (els) => els.map((e) => e.dataset.section));
+      check('홈 학습 선택: 단어/구문/Daily Review + 오답노트 버튼', ['vocab', 'pattern', 'review'].every((m) => menus.includes(m)) && (await visible(page, '#wrong-btn')), menus.join(','));
       check('페이지 오류 없음 (홈)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
@@ -72,9 +81,8 @@ async function main() {
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
-      await page.click('.menu[data-go="vocab"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
-      await page.selectOption('#day-from', '1');
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       const ko = await page.textContent('#prompt-ko');
@@ -99,10 +107,9 @@ async function main() {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
       await page.evaluate(() => localStorage.removeItem('gamma:wrong'));
-      await page.click('.menu[data-go="vocab"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
-      await page.selectOption('#day-from', '1');
-      await page.selectOption('#style-select', 'flash');
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await page.click('#seg-style [data-style="flash"]');
       await page.click('#start-btn');
       await page.waitForSelector('#flash-view:not(.hidden)');
       const front = await page.textContent('#flash-front');
@@ -123,28 +130,24 @@ async function main() {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
       await page.evaluate(() => localStorage.removeItem('progress'));
-      await page.click('.menu[data-go="vocab"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
-      await page.selectOption('#day-from', '1');
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       await page.fill('#answer-input', byKo[await page.textContent('#prompt-ko')] || 'x');
       await page.click('#check-btn');
       await page.click('#next-btn');
-      await page.click('#home-btn');
+      await goHome(page);
       await page.waitForSelector('#home-view:not(.hidden)');
-      await page.click('.menu[data-go="vocab"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
+      await page.click('#seg-section [data-section="vocab"]');
       check('단어 설정에 이어하기 카드 표시', await visible(page, '#setup-resume'));
       const progressText = await page.textContent('#setup-resume-text');
       check('이어하기 문구에 진행률 표시', progressText.includes('단어') && progressText.includes('/'), progressText);
-      await page.click('#home-btn');
-      await page.click('.menu[data-go="pattern"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
+      await goHome(page);
+      await page.click('#seg-section [data-section="pattern"]');
       check('구문 설정에는 단어 진행 카드가 없음', !(await visible(page, '#setup-resume')));
-      await page.click('#home-btn');
-      await page.click('.menu[data-go="vocab"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
+      await goHome(page);
+      await page.click('#seg-section [data-section="vocab"]');
       await page.click('#setup-resume-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       check('이어서 진행: 저장된 위치에서 시작 (2 / N)', (await page.textContent('#progress-text')).startsWith('2 /'), await page.textContent('#progress-text'));
@@ -157,12 +160,11 @@ async function main() {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
       await page.evaluate(() => localStorage.removeItem('progress'));
-      await page.click('.menu[data-go="review"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
+      await page.click('#seg-section [data-section="review"]');
       const labels = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
       check('Review Day 목록은 2부터 시작 (Day 1 없음)', labels.length > 0 && labels[0].startsWith('Day 2'), labels[0]);
       check('단일 Day 모드: 끝 Day 숨김', !(await visible(page, '#day-to-field')));
-      await page.selectOption('#day-from', '2');
+      await setSel(page, '#day-from', '2');
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       let count = 0;
@@ -189,7 +191,7 @@ async function main() {
       });
       await page.reload();
       await page.waitForSelector('#home-view:not(.hidden)');
-      await page.click('.menu[data-go="wrong"]');
+      await page.click('#wrong-btn');
       await page.waitForSelector('#wrong-view:not(.hidden)');
       check('오답노트 Day 목록 표시', (await page.$$('#wrong-days .day-btn')).length === 1);
       await page.click('#wrong-days .day-btn');
@@ -197,8 +199,8 @@ async function main() {
       await page.click('#wrong-days .day-row .btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       check('바로 풀기: 오답 2문항으로 시작', (await page.textContent('#progress-text')).includes('/ 2'), await page.textContent('#progress-text'));
-      await page.click('#home-btn');
-      await page.click('.menu[data-go="wrong"]');
+      await goHome(page);
+      await page.click('#wrong-btn');
       await page.waitForSelector('#wrong-view:not(.hidden)');
       const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#wrong-export')]);
       check('CSV 내보내기 파일명', dl.suggestedFilename() === 'gamma-wrong.csv', dl.suggestedFilename());
@@ -214,8 +216,7 @@ async function main() {
       await loadData(page, data);
       const screens = ['home', 'setup', 'study'];
       let overflow = false;
-      await page.click('.menu[data-go="vocab"]');
-      await page.waitForSelector('#setup-view:not(.hidden)');
+      await page.click('#seg-section [data-section="vocab"]');
       overflow = overflow || await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
