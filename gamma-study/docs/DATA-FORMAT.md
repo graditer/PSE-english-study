@@ -26,7 +26,7 @@
 | `id` | ✔ | 고유 번호. 오답노트와 진행 저장에 쓴다. |
 | `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①: 변형 4개) · `sentence`(구문 ②: 번호 한 줄 문장) · `sentence_alt`(구문 ③: 한글 표현 2개 + 영어 1개) · `review`(Daily Review) |
 | `book` | ✔ | `class`(Class 교재) · `review`(Daily Review 교재). Day 번호 체계가 다르므로 구분한다. |
-| `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음), review는 1~18. |
+| `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음), review는 2~19 (Day 1은 오리엔테이션이라 Review 없음). |
 | `ko` | ✔ | 화면에 보여 줄 한글 |
 | `ko_alt` | ③만 | 같은 영어에 대한 두 번째 한글 표현. 화면에 `ko`와 함께 보여 준다. |
 | `en` | ✔ | 기준이 되는 영어 표현/문장 |
@@ -77,7 +77,7 @@
 |---|---|---|
 | vocab | 347 | 뜻 없는 소제목 1개는 제외 |
 | pattern | 108 | 27블록 × 4 (구문 ①) |
-| review | 97 | 굵은 글씨 기준 18 Day |
+| review | 97 | 굵은 글씨 기준 18 Day, Day 2~19 |
 
 | sentence (구문 ②) | 466 | 번호 한 줄 문장. 부사절 목록(`When I was…`), 표 제목, 잘린 문장은 제외 |
 | sentence_alt (구문 ③) | 81 | `/`로 나뉜 한글 2개 + 영어 1개 |
