@@ -70,8 +70,9 @@
   .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .style-pill { display: flex; align-items: center; gap: 10px; }
-  .style-pill[aria-checked="true"] { border: 2px solid var(--accent); }
+  .style-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 64px; min-height: 52px; padding: 4px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); }
+  .style-pill .style-label { font-size: 12px; font-weight: 700; line-height: 1; }
+  .style-pill[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .style-icon { font-size: 26px; line-height: 1; display: inline-block; transform: scaleX(-1); }
   .theme-icon { font-size: 20px; line-height: 1; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .track { position: relative; display: inline-block; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background .15s; }
@@ -139,8 +140,9 @@
   <header class="top">
     <div class="left">
       <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
-      <button id="style-toggle" class="pill theme-icon style-pill" role="switch" aria-checked="false" aria-label="영작모드">
+      <button id="style-toggle" class="pill style-pill" role="switch" aria-checked="false" aria-label="영작모드">
         <span class="style-icon" aria-hidden="true">✏️</span>
+        <span class="style-label" id="style-label">플래시</span>
       </button>
     </div>
     <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
@@ -593,6 +595,7 @@
     mark('seg-section', 'data-section', state.mode);
     $('style-toggle').setAttribute('aria-checked', String($('style-select').value === 'write'));
     mark('seg-scope', 'data-scope', $('scope-select').value);
+    $('style-label').textContent = $('style-select').value === 'write' ? '영작' : '플래시';
     mark('seg-order', 'data-order', $('order-select').value);
   }
   function bindChoices() {
@@ -683,7 +686,7 @@
     $('bar-fill').style.width = ((n - 1) / total * 100) + '%';
 
     // 프롬프트
-    $('study-banner').textContent = item.context ? '앞 말에 맞춰 영어로 답해 보세요' : '한글 뜻을 보고 영어로 써 보세요';
+    $('study-banner').textContent = '영작모드 · ' + (item.context ? '앞 말에 맞춰 영어로 답해 보세요' : '한글 뜻을 보고 영어로 써 보세요');
     setEmoji($('prompt-emoji'), item.emoji);
     var ctx = $('prompt-context');
     if (item.context) { ctx.textContent = item.context_role + ': ' + item.context; ctx.classList.remove('hidden'); }
@@ -757,6 +760,7 @@
     if (item.context) { fctx.textContent = item.context_role + ': ' + item.context; fctx.classList.remove('hidden'); }
     else { fctx.textContent = ''; fctx.classList.add('hidden'); }
     $('flash-front').textContent = item.ko + (item.ko_alt ? '\n또는 ' + item.ko_alt : '');
+    $('flash-banner').textContent = '플래시 · 카드를 눌러 영어를 확인해 보세요';
     $('flash-back').textContent = item.en;
     $('flash-back').classList.add('hidden');
     var alts = (item.answers || []).filter(function (a) { return a !== item.en; });
