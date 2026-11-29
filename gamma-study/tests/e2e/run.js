@@ -14,8 +14,8 @@ function check(name, ok, extra) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 }
 
-async function newPage(browser, url, width = 390) {
-  const ctx = await browser.newContext({ viewport: { width, height: 844 }, acceptDownloads: true });
+async function newPage(browser, url, width = 390, height = 844) {
+  const ctx = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -231,8 +231,8 @@ async function main() {
     }
 
     // 7. 모바일 폭: 가로 넘침 없음 (390px, 360px)
-    for (const width of [390, 360]) {
-      const { ctx, page, errors } = await newPage(browser, url, width);
+    for (const [width, height] of [[360, 780], [390, 844], [393, 852], [412, 915], [430, 932]]) {
+      const { ctx, page, errors } = await newPage(browser, url, width, height);
       await loadData(page, data);
       await setStyle(page, 'write');
       const screens = ['home', 'setup', 'study'];
@@ -242,8 +242,8 @@ async function main() {
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       overflow = overflow || await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-      check(`${width}px 가로 넘침 없음 (${screens.join('/')})`, !overflow);
-      check(`페이지 오류 없음 (${width}px)`, errors.length === 0, errors.join(' | '));
+      check(`${width}×${height} 가로 넘침 없음 (${screens.join('/')})`, !overflow);
+      check(`페이지 오류 없음 (${width}×${height})`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
   } finally {
