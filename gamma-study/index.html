@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Gamma Study</title>
+<title>PSE - The Gamma Study</title>
 <script>
   // 다크 모드 깜빡임 방지: 저장된 테마를 먼저 적용한다.
   (function () {
@@ -32,7 +32,9 @@
   button, select, input, textarea { font: inherit; }
   button { cursor: pointer; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
-  .title { font-size: 24px; font-weight: 700; margin: 8px 0 28px; word-break: keep-all; color: var(--navy); }
+  .app-title { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin: 8px 0 28px; word-break: keep-all; color: var(--navy); position: relative; padding-bottom: 12px; }
+  .app-title::after { content: ""; position: absolute; left: 0; bottom: 0; width: 56px; height: 4px; border-radius: 2px; background: var(--navy); }
+  .app-org { font-weight: 800; }
   .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
   .menu { display: block; width: 100%; text-align: left; min-height: 56px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); margin-bottom: 10px; }
@@ -151,7 +153,7 @@
     <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
   </header>
 
-  <h1 class="title">Gamma Study</h1>
+  <h1 class="app-title"><span class="app-org">PSE</span> - The Gamma Study</h1>
 
   <!-- 1) 데이터 없음: 불러오기 -->
   <section id="import-view" class="card hidden">
