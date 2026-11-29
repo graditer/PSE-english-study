@@ -35,7 +35,7 @@
 | `frame` | 패턴만 | `statement`(평서) · `question`(의문) · `negative`(부정) · `negative_question`(부정 의문) |
 | `n` | review만 | Review 문장 번호 (1~97) |
 | `note` | 선택 | 원문 수정 등 기록 (예: `en_original`에 원문을 남긴다) |
-| `answers_note` | 선택 | 정답 목록이 불완전할 수 있을 때 표시 (예: `s/o` 자리표시) |
+| `answers_mode` | 선택 | `ordered_words`: 자리표시가 있는 단어. 정답 단어가 순서대로 들어 있으면 맞은 것으로 본다. 기본값(없음)은 정규화 후 완전 일치. |
 
 ## 예시
 
@@ -63,7 +63,7 @@
 - `[x / y]` (대괄호): 선택지. 하나만 고르면 정답 → `break [the law / a promise]` → `break the law`, `break a promise`
 - `skip (a meal)`: 괄호는 있을 때와 없을 때 모두 정답 → `skip`, `skip a meal`
 - 품사 표기(`N.`, `V.`, `adj.`, `PVt(i).` 등)는 떼고 영어 표현만 쓴다.
-- `s/o`, `s/t`, `N`, `kg` 같은 **자리표시는 펼치지 않는다.** 이 항목은 `answers_note`로 표시하고 정답 목록을 따로 검토한다. (현재 57개)
+- `s/o`, `s/t`, `N`, `kg` 같은 **불특정 자리표시는 정답에서 뺀다.** 예: `pay s/o back` → `pay back`. 이 항목은 `answers_mode: "ordered_words"`로 표시하고, 입력에 정답 단어가 순서대로 들어 있으면 맞은 것으로 본다. (예: `pay him back`, `pay my friend back` 모두 정답) 자리표시가 있는 항목은 57개다.
 
 ## 한글 뜻 규칙
 
