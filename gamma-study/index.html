@@ -63,6 +63,7 @@
   .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .actions .btn { flex: 1 1 auto; }
   .flash-card { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 20px; cursor: pointer; }
+  .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
   .flash-card .front { font-size: 24px; font-weight: 700; word-break: break-word; }
   .flash-card .back { font-size: 18px; word-break: keep-all; }
   .flash-card .alts { font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-word; }
@@ -150,6 +151,7 @@
     <div class="bar"><div id="bar-fill"></div></div>
 
     <div class="card">
+      <div class="emoji hidden" id="prompt-emoji" aria-hidden="true"></div>
       <div class="prompt" id="prompt-ko"></div>
       <div class="prompt-alt hidden" id="prompt-alt"></div>
 
@@ -172,6 +174,7 @@
     <div class="progress" id="flash-progress"></div>
     <div class="bar"><div id="flash-bar"></div></div>
     <div class="flash-card" id="flash-card" role="button" tabindex="0" aria-label="카드 뒤집기">
+      <div class="emoji hidden" id="flash-emoji" aria-hidden="true"></div>
       <div class="front" id="flash-front"></div>
       <div class="back hidden" id="flash-back"></div>
       <div class="alts hidden" id="flash-alts"></div>
@@ -480,6 +483,7 @@
     $('bar-fill').style.width = ((n - 1) / total * 100) + '%';
 
     // 프롬프트
+    setEmoji($('prompt-emoji'), item.emoji);
     $('prompt-ko').textContent = item.ko;
     var alt = $('prompt-alt');
     if (item.ko_alt) { alt.textContent = '또는: ' + item.ko_alt; alt.classList.remove('hidden'); }
@@ -531,12 +535,18 @@
   });
 
   // ---- Flash card (단어: 앞면 영어 → 뒷면 뜻) ----
+  function setEmoji(node, emoji) {
+    node.textContent = emoji || '';
+    node.classList.toggle('hidden', !emoji);
+  }
+
   // 앞면: 한글 뜻 → 머릿속으로 영어 떠올리기 → 뒷면: 영어 정답 (+ 같은 뜻 표현, 음성)
   function showFlash() {
     var item = state.items[state.idx];
     var total = state.items.length;
     $('flash-progress').textContent = (state.idx + 1) + ' / ' + total;
     $('flash-bar').style.width = (state.idx / total * 100) + '%';
+    setEmoji($('flash-emoji'), item.emoji);
     $('flash-front').textContent = item.ko;
     $('flash-back').textContent = item.en;
     $('flash-back').classList.add('hidden');
