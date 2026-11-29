@@ -82,13 +82,18 @@
   .study-top .progress { margin: 0; white-space: nowrap; font-size: 14px; }
   .close-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--card); color: var(--fg); font-size: 18px; flex: none; }
   .banner { background: var(--banner); color: var(--navy); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin-bottom: 14px; word-break: keep-all; }
-  .study-card { border-radius: 18px; padding: 24px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+  .study-card { border-radius: 18px; padding: 24px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
+  .study-card .prompt, .study-card .prompt-alt, .study-card .muted { text-align: center; }
+  .study-card .answer { text-align: center; }
+  .study-card .answer-input { text-align: center; }
+  .study-card .actions { justify-content: center; }
   .answer-input { min-height: 56px; font-size: 18px; border-radius: 14px; }
   .sound-btn { width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--sound); color: #1d1d1b; font-size: 22px; flex: none; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
   .sound-btn.hidden { display: none !important; }
   .actions { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; align-items: center; }
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
-  .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+  .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
+  #study-banner, #flash-banner { text-align: center; }
   .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
