@@ -92,7 +92,7 @@ async function main() {
       await ctx.close();
     }
 
-    // 2. 단어 영작: 오답 기록 → 맞히면 제거, 정답 공개, 🔊 노출
+    // 2. 단어 영작: 오답 기록 → 맞히면 제거, 정답 공개
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
@@ -135,7 +135,6 @@ async function main() {
       await page.click('#flash-card');
       const back = await page.textContent('#flash-back');
       check('뒤집으면 영어 뒷면', back === byKo[front], back);
-      check('뒤집은 뒤 🔊 노출', await visible(page, '#flash-speak') || !(await page.evaluate(() => 'speechSynthesis' in window)));
       const wrongStore = await page.evaluate(() => localStorage.getItem('gamma:wrong'));
       check('Flash card는 오답을 기록하지 않음', !wrongStore, wrongStore || 'none');
       check('페이지 오류 없음 (Flash)', errors.length === 0, errors.join(' | '));

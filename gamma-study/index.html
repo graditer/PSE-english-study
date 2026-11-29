@@ -15,12 +15,12 @@
 <style>
   :root {
     --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #e2e2dd;
-    --accent: #1e2c8a; --accent-fg: #ffffff; --navy: #1e2c8a; --ok: #2f6f4f; --bad: #a14a2a; --banner: #eaeeff; --sound: #f5b301;
+    --accent: #1e2c8a; --accent-fg: #ffffff; --navy: #1e2c8a; --ok: #2f6f4f; --bad: #a14a2a; --banner: #eaeeff;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #111a2e; --line: #26324b; --accent: #3b63e0; --accent-fg: #ffffff; --navy: #8fa6ff; --ok: #4ade80; --bad: #f87171; --banner: #1a2748; --sound: #f5b301; }
+    :root:not([data-theme="light"]) { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #111a2e; --line: #26324b; --accent: #3b63e0; --accent-fg: #ffffff; --navy: #8fa6ff; --ok: #4ade80; --bad: #f87171; --banner: #1a2748; }
   }
-  :root[data-theme="dark"] { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #111a2e; --line: #26324b; --accent: #3b63e0; --accent-fg: #ffffff; --navy: #8fa6ff; --ok: #4ade80; --bad: #f87171; --banner: #1a2748; --sound: #f5b301; }
+  :root[data-theme="dark"] { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #111a2e; --line: #26324b; --accent: #3b63e0; --accent-fg: #ffffff; --navy: #8fa6ff; --ok: #4ade80; --bad: #f87171; --banner: #1a2748; }
 
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(10px, 1.6vh, 22px); }
@@ -120,13 +120,6 @@
      고정되어 있으면 버튼이 키보드 위를 따라 올라와 작성 칸을 가린다. */
   .study-card:focus-within .actions { position: static; }
   .answer-input { min-height: 56px; font-size: 18px; border-radius: 14px; }
-  /* 듣기 버튼: 앱 톤(네이비 테두리·연한 배경)에 맞추고, 하단 줄에서 2:8 비율(듣기 2 · 다음 8) */
-  /* 다음 버튼과 같은 글자 크기(18px)·굵기·높이(52px)·세로 가운데 정렬 */
-  .sound-btn { height: 52px; min-width: 0; padding: 0 6px; border-radius: 14px; border: 1.5px solid var(--navy); background: var(--card); color: var(--navy); font-size: 18px; font-weight: 700; line-height: 1; box-shadow: none; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  .sound-btn span { font-size: 18px; line-height: 1; }
-  .actions .sound-btn { flex: 3 1 0; min-width: 44px; }
-  .actions .sound-btn ~ .btn { flex: 7 1 0; font-weight: 700; }
-  .sound-btn.hidden { display: none !important; }
   .actions { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; align-items: center; }
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
   .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
@@ -285,7 +278,6 @@
 
       <div class="actions">
         <button id="check-btn" class="btn primary">확인</button>
-        <button id="speak-btn" class="sound-btn hidden" aria-label="영어 듣기"><span aria-hidden="true">🔊</span> 듣기</button>
         <button id="next-btn" class="btn primary hidden">다음</button>
       </div>
     </div>
@@ -308,7 +300,6 @@
       <div class="tap" id="flash-tap">카드를 누르면 영어가 보입니다</div>
     </div>
     <div class="actions">
-      <button id="flash-speak" class="sound-btn hidden" aria-label="영어 듣기"><span aria-hidden="true">🔊</span> 듣기</button>
       <button id="flash-next" class="btn primary">다음</button>
     </div>
   </section>
@@ -423,89 +414,6 @@
       return answers.some(function (a) { return containsInOrder(uw, normalize(a).split(' ')); });
     }
     return answers.some(function (a) { return normalize(a) === u; });
-  }
-
-  // ---- 음성(TTS): 브라우저 Web Speech API. 지원하지 않으면 버튼을 숨긴다 ----
-  var TTS_OK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
-  // 미국식 음성 중 자연스럽다고 알려진 이름을 우선한다 (기기마다 설치 여부가 다름)
-  var PREFERRED_VOICES = ['Samantha', 'Ava', 'Allison', 'Zoe', 'Susan', 'Nicky', 'Aria', 'Jenny', 'Google US English'];
-  function voiceScore(v) {
-    var name = v.name || '';
-    var score = 0;
-    if (/^en[-_]US/i.test(v.lang)) score += 10;
-    else if (/^en/i.test(v.lang)) score += 3;
-    PREFERRED_VOICES.forEach(function (n, i) {
-      if (name.indexOf(n) !== -1) score += 50 - i;
-    });
-    if (/enhanced|premium/i.test(name)) score += 20; // iOS 고품질 음성
-    if (v.localService === false) score += 5; // 네트워크 음성은 보통 더 자연스럽다
-    return score;
-  }
-  function pickEnglishVoice() {
-    var voices = window.speechSynthesis.getVoices() || [];
-    var best = null, bestScore = 0;
-    voices.forEach(function (v) {
-      var sc = voiceScore(v);
-      if (sc > bestScore) { best = v; bestScore = sc; }
-    });
-    return best;
-  }
-  // 듣기: 고른 음성이 시작되지 않으면 기기 기본 음성으로 한 번 더 시도한다.
-  // 그래도 실패하면 학습 배너에 오류 코드를 잠시 보여 준다.
-  function speak(text) {
-    if (!TTS_OK || !text) return;
-    try {
-      var synth = window.speechSynthesis;
-      synth.cancel();
-      if (synth.paused) synth.resume();
-      // iOS는 버튼을 누른 같은 흐름에서 바로 재생해야 소리가 난다. 지연(setTimeout)을 두지 않는다.
-      var picked = pickEnglishVoice();
-      // [임시 진단] 어떤 음성을 골랐는지 배너에 잠깐 보여 준다. 원인 확인 후 제거한다.
-      flashBanner('[진단] 음성: ' + (picked ? picked.name + ' (' + picked.lang + ')' : '기본') + ' · 전체 ' + synth.getVoices().length + '개');
-      say(text, picked, true);
-    } catch (e) { showSpeechError('exception'); }
-  }
-  function say(text, voice, allowRetry) {
-    var synth = window.speechSynthesis;
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = 0.88;
-    if (voice) u.voice = voice;
-    var started = false, timer = null;
-    function markStarted() { started = true; if (timer) clearTimeout(timer); }
-    u.onstart = markStarted;
-    u.onboundary = markStarted;
-    u.onend = markStarted;
-    u.onerror = function (e) {
-      if (timer) clearTimeout(timer);
-      if (started) return;
-      if (voice && allowRetry) return retry();
-      showSpeechError((e && e.error) || 'error');
-    };
-    timer = setTimeout(function () {
-      if (started) return;
-      if (voice && allowRetry) return retry();
-      showSpeechError('no-start');
-    }, 1500);
-    function retry() {
-      synth.cancel();
-      setTimeout(function () { say(text, null, false); }, 80);
-    }
-    synth.speak(u);
-  }
-  // 오류는 학습 배너에 4초 동안 보여 주고 원래 문구로 돌린다
-  function showSpeechError(code) {
-    flashBanner('이 기기에서 음성을 재생하지 못했습니다 (코드: ' + code + ')');
-  }
-  // 플래시카드 화면이면 플래시 배너, 아니면 학습 배너에 잠시 보여 준 뒤 원래 문구로 돌린다
-  function flashBanner(msg) {
-    var banner = $('flash-view').classList.contains('hidden') ? $('study-banner') : $('flash-banner');
-    var prev = banner.textContent;
-    banner.textContent = msg;
-    clearTimeout(flashBanner.t);
-    flashBanner.t = setTimeout(function () {
-      if (banner.textContent === msg) banner.textContent = prev;
-    }, 4000);
   }
 
   // ---- 상태 ----
@@ -863,7 +771,6 @@
     $('answer-box').classList.add('hidden');
     $('check-btn').classList.remove('hidden');
     $('next-btn').classList.add('hidden');
-    $('speak-btn').classList.add('hidden');
     saveProgress();
     input.focus();
   }
@@ -894,14 +801,8 @@
 
     $('check-btn').classList.add('hidden');
     $('next-btn').classList.remove('hidden');
-    if (TTS_OK) $('speak-btn').classList.remove('hidden');
     $('next-btn').focus();
   }
-
-  $('speak-btn').addEventListener('click', function () {
-    var item = state.items[state.idx];
-    if (item) speak(item.en);
-  });
 
   // ---- Flash card (단어: 앞면 영어 → 뒷면 뜻) ----
   function setEmoji(node, emoji) {
@@ -927,7 +828,6 @@
     $('flash-alts').textContent = alts.length ? '같은 뜻: ' + alts.join(' / ') : '';
     $('flash-alts').classList.add('hidden');
     $('flash-tap').classList.remove('hidden');
-    $('flash-speak').classList.add('hidden');
     $('flash-next').textContent = (state.idx + 1 >= total) ? '완료' : '다음';
     saveProgress();
   }
@@ -937,7 +837,6 @@
     $('flash-back').classList.toggle('hidden', !on);
     $('flash-tap').classList.toggle('hidden', on);
     $('flash-alts').classList.toggle('hidden', !on || !$('flash-alts').textContent);
-    $('flash-speak').classList.toggle('hidden', !on || !TTS_OK);
   }
   function flipFlash() {
     var revealed = !$('flash-back').classList.contains('hidden');
@@ -946,10 +845,6 @@
   $('flash-card').addEventListener('click', flipFlash);
   $('flash-card').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipFlash(); }
-  });
-  $('flash-speak').addEventListener('click', function () {
-    var item = state.items[state.idx];
-    if (item) speak(item.en);
   });
   $('flash-next').addEventListener('click', function () {
     state.idx++;
@@ -1213,6 +1108,14 @@
     setView('done-view');
   }
 
+  // 키보드가 열린 채로 누를 때 입력칸 포커스를 빼앗지 않는다.
+  // 포커스가 빠지면 키보드가 닫히고 하단 버튼 위치가 바뀌어서, 첫 번째 터치가 버튼에 닿지 않는다.
+  // (click 이벤트는 그대로 동작한다)
+  function keepFocusOnPress(btn) {
+    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  }
+  keepFocusOnPress($('check-btn'));
+  keepFocusOnPress($('next-btn'));
   $('check-btn').addEventListener('click', check);
   $('next-btn').addEventListener('click', next);
   $('answer-input').addEventListener('keydown', function (e) {
