@@ -15,12 +15,12 @@
 <style>
   :root {
     --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #e2e2dd;
-    --accent: #2f6f4f; --accent-fg: #ffffff; --ok: #2f6f4f; --bad: #a14a2a;
+    --accent: #1e2c8a; --accent-fg: #ffffff; --navy: #1e2c8a; --ok: #2f6f4f; --bad: #a14a2a;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; }
+    :root:not([data-theme="light"]) { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; }
   }
-  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; }
+  :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; }
 
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -29,7 +29,7 @@
   button, select, input, textarea { font: inherit; }
   button { cursor: pointer; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
-  .title { font-size: 24px; font-weight: 700; margin: 8px 0 16px; word-break: keep-all; }
+  .title { font-size: 24px; font-weight: 700; margin: 8px 0 16px; word-break: keep-all; color: var(--navy); }
   .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
   .menu { display: block; width: 100%; text-align: left; min-height: 56px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); margin-bottom: 10px; }
