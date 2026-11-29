@@ -24,7 +24,7 @@
 | 필드 | 필수 | 설명 |
 |---|---|---|
 | `id` | ✔ | 고유 번호. 오답노트와 진행 저장에 쓴다. |
-| `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①: 변형 4개) · `sentence`(구문 ②: 번호 한 줄 문장) · `sentence_alt`(구문 ③: 한글 표현 2개 + 영어 1개) · `review`(Daily Review) |
+| `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①: 변형 4개) · `sentence`(구문 ②: 번호 한 줄 문장) · `sentence_alt`(구문 ③: 한글 표현 2개 + 영어 1개) · `dialogue`(구문 대화: A/B 한 턴) · `review`(Daily Review) |
 | `book` | ✔ | `class`(Class 교재) · `review`(Daily Review 교재). Day 번호 체계가 다르므로 구분한다. |
 | `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음), review는 2~19 (Day 1은 오리엔테이션이라 Review 없음). |
 | `ko` | ✔ | 화면에 보여 줄 한글 |
@@ -33,6 +33,8 @@
 | `answers` | ✔ | 허용 정답 목록(정규화 후 비교). 아래 "정답 규칙" 참고 |
 | `source` | ✔ | `original`(원문 한글) · `generated`(제가 만든 한글) |
 | `group` | 패턴만 | 같은 문장의 (1)~(4)를 묶는 번호. 예: `p01:01` |
+| `role` | 대화만 | `A` 또는 `B` |
+| `context` · `context_role` | 대화만 | 앞 턴의 영어와 화자. 영작 화면에 위쪽 맥락으로 보여 준다. 첫 턴에는 없다. |
 | `frame` | 패턴만 | `statement`(평서) · `question`(의문) · `negative`(부정) · `negative_question`(부정 의문) |
 | `n` | review만 | Review 문장 번호 (1~97) |
 | `note` | 선택 | 원문 수정 등 기록 (예: `en_original`에 원문을 남긴다) |
@@ -81,9 +83,18 @@
 
 | sentence (구문 ②) | 466 | 번호 한 줄 문장. 부사절 목록(`When I was…`), 표 제목, 잘린 문장은 제외 |
 | sentence_alt (구문 ③) | 81 | `/`로 나뉜 한글 2개 + 영어 1개 |
+| dialogue (대화) | 350 | 167개 대화의 턴. L 시리즈 제외 |
 | **합계** | **1,099** | |
 
 **아직 넣지 않은 것:** ④(Delta Review 한 줄 쌍), 느낌 표현, Expressions. 원시 데이터는 `private-data/phrases-raw.json`에 있다.
+
+## 대화 규칙 (dialogue)
+
+- 한 대화(`group`, 예: `dl01:29`)는 **턴 순서를 지킨다.** 턴 하나가 문항 하나다.
+- 랜덤 출제는 **대화 묶음 단위**로만 섞고, 묶음 안의 A/B 순서는 그대로 둔다.
+- 변형(①)은 묶음 안의 순서도 섞어도 된다.
+- L 시리즈(Lincoln 수업용 듣기 대화)는 제외한다.
+- 한글만 있거나 영어만 있는 대화(14개)와 특수 표기가 섞인 대화는 보류한다. 필요할 때 따로 정한다.
 
 ## 학습주제
 

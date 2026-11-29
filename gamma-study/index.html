@@ -180,6 +180,7 @@
     <div class="bar"><div id="bar-fill"></div></div>
 
     <div class="card">
+      <div class="muted hidden" id="prompt-context" style="margin-bottom:8px;word-break:break-word"></div>
       <div class="emoji hidden" id="prompt-emoji" aria-hidden="true"></div>
       <div class="prompt" id="prompt-ko"></div>
       <div class="prompt-alt hidden" id="prompt-alt"></div>
@@ -488,12 +489,13 @@
   var MODES = {
     vocab: { title: '단어', book: 'class', kinds: ['vocab'], types: null },
     pattern: {
-      title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt'],
+      title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'],
       types: [
-        { value: 'all', label: '전체', kinds: ['pattern', 'sentence', 'sentence_alt'] },
+        { value: 'all', label: '전체', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'] },
         { value: 'pattern', label: '① 변형 (평서·의문·부정·부정 의문)', kinds: ['pattern'] },
         { value: 'sentence', label: '② 번호 한 줄 문장', kinds: ['sentence'] },
-        { value: 'sentence_alt', label: '③ 한글 두 표현', kinds: ['sentence_alt'] }
+        { value: 'sentence_alt', label: '③ 한글 두 표현', kinds: ['sentence_alt'] },
+        { value: 'dialogue', label: '대화 (A/B)', kinds: ['dialogue'] }
       ]
     },
     review: { title: 'Daily Review', book: 'review', kinds: ['review'], types: null }
@@ -585,8 +587,20 @@
     var pool = state.data.items.filter(function (x) {
       return x.book === m.book && kinds.indexOf(x.kind) !== -1 && x.day >= from && x.day <= to;
     });
-    if ($('order-select').value === 'rand') pool = shuffle(pool.slice());
+    if ($('order-select').value === 'rand') pool = randomOrder(pool);
     return pool;
+  }
+  // 묶음(group) 단위로 섞는다. 대화는 묶음 안의 A/B 순서를 유지하고, 변형(①)은 묶음 안도 섞는다.
+  function randomOrder(pool) {
+    var units = [], byKey = {};
+    pool.forEach(function (x) {
+      var k = x.group || x.id;
+      if (!byKey[k]) { byKey[k] = []; units.push(byKey[k]); }
+      byKey[k].push(x);
+    });
+    shuffle(units);
+    units.forEach(function (u) { if (u[0].kind === 'pattern') shuffle(u); });
+    return [].concat.apply([], units);
   }
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -629,6 +643,9 @@
 
     // 프롬프트
     setEmoji($('prompt-emoji'), item.emoji);
+    var ctx = $('prompt-context');
+    if (item.context) { ctx.textContent = item.context_role + ': ' + item.context; ctx.classList.remove('hidden'); }
+    else { ctx.textContent = ''; ctx.classList.add('hidden'); }
     $('prompt-ko').textContent = item.ko;
     var alt = $('prompt-alt');
     if (item.ko_alt) { alt.textContent = '또는: ' + item.ko_alt; alt.classList.remove('hidden'); }
