@@ -23,7 +23,7 @@
   :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #7d8cff; --accent-fg: #0b1030; --navy: #9aa8ff; --ok: #58a77d; --bad: #d9825f; --banner: #1f2452; --sound: #f5b301; }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; height: 100%; }
+  html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(10px, 2.4vh, 22px); }
   body { margin: 0; min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
   /* 휴대폰 기준(아이폰 15 이후 393×852, 갤럭시 S 시리즈 360~430폭): 폭은 화면에 맞추고 노치·하단 안전 영역을 피한다 */
   main { box-sizing: border-box; width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto;
@@ -84,7 +84,7 @@
   .track .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
   .style-pill[aria-checked="true"] .track { background: var(--accent); }
   .style-pill[aria-checked="true"] .track .knob { left: 21px; }
-  .seg-label { font-size: 15px; font-weight: 700; color: var(--fg); margin: 12px 0 6px; }
+  .seg-label { font-size: 15px; font-weight: 700; color: var(--fg); margin: var(--gap) 0 8px; }
   .seg { display: flex; gap: 6px; }
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
   .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
@@ -108,15 +108,15 @@
   #study-banner, #flash-banner { text-align: center; }
   main { display: flex; flex-direction: column; }
   #home-view:not(.hidden) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-  .data-foot { margin-top: auto; padding-top: 16px; text-align: center; font-size: 13px; color: var(--muted); }
+  .data-foot { margin-top: auto; padding-top: var(--gap); text-align: center; font-size: 13px; color: var(--muted); }
   .link-btn { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; min-height: 44px; padding: 0 8px; }
-  .start-row { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--navy); }
+  .start-row { display: flex; gap: 10px; margin-top: var(--gap); padding-top: var(--gap); border-top: 2px solid var(--navy); }
   .start-row .btn { min-width: 0; }
   .start-row #setup-resume-btn { flex: 7 1 0; }
   .start-row #start-btn { flex: 3 1 0; white-space: nowrap; font-size: 17px; padding: 0 6px; }
   .start-row #setup-resume-btn.hidden + #start-btn { flex: 1 1 0; }
-  .wrong-entry { width: 100%; margin-top: 12px; border: 2px solid var(--navy); color: var(--navy); font-weight: 600; min-height: 44px; }
-  .big { min-height: 48px; font-size: 18px; width: 100%; }
+  .wrong-entry { width: 100%; margin-top: var(--gap); border: 2px solid var(--navy); color: var(--navy); font-weight: 600; min-height: 44px; }
+  .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
   .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
