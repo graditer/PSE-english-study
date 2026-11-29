@@ -8,8 +8,8 @@
   // 다크 모드 깜빡임 방지: 저장된 테마를 먼저 적용한다.
   (function () {
     try {
-      if (localStorage.getItem('gamma:theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    } catch (e) { /* 저장소 접근 불가 시 기본 테마 */ }
+      document.documentElement.dataset.theme = localStorage.getItem('gamma:theme') === 'dark' ? 'dark' : 'light';
+    } catch (e) { document.documentElement.dataset.theme = 'light'; }
   })();
 </script>
 <style>
@@ -127,7 +127,7 @@
   <header class="top">
     <div class="left">
       <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
-      <button id="style-toggle" class="pill style-pill" role="switch" aria-checked="true">
+      <button id="style-toggle" class="pill style-pill" role="switch" aria-checked="false">
         <span>영작 모드</span>
         <span class="track"><span class="knob"></span></span>
       </button>
@@ -188,7 +188,7 @@
 
     <!-- 값을 담는 숨김 선택 상자 (선택 버튼이 값을 바꾼다) -->
     <select id="scope-select" class="hidden"><option value="single">단일 Day</option><option value="range">기간</option></select>
-    <select id="style-select" class="hidden"><option value="write">영작</option><option value="flash">Flash card</option></select>
+    <select id="style-select" class="hidden"><option value="write">영작</option><option value="flash" selected>Flash card</option></select>
     <select id="order-select" class="hidden"><option value="seq">순서대로</option><option value="rand">랜덤</option></select>
 
     <div style="margin-top:20px">
@@ -426,8 +426,8 @@
   // ---- 홈 / 가져오기 ----
   function showHome() {
     $('data-summary').textContent = summaryText(state.data);
-    setView('home-view');
     selectSection(state.mode || 'vocab');
+    setView('home-view');
   }
   function showImport(msg) {
     setView('import-view');
@@ -599,6 +599,7 @@
     });
     $('style-toggle').addEventListener('click', function () {
       $('style-select').value = $('style-select').value === 'write' ? 'flash' : 'write';
+      lsSet('style', $('style-select').value);
       renderHomeChoices();
     });
     document.querySelectorAll('#seg-scope [data-scope]').forEach(function (b) {
@@ -610,6 +611,11 @@
     $('wrong-btn').addEventListener('click', showWrong);
   }
   bindChoices();
+  // 마지막으로 고른 학습 방식을 기억한다 (없으면 Flash card)
+  (function () {
+    var saved = lsGet('style');
+    if (saved === 'write' || saved === 'flash') $('style-select').value = saved;
+  })();
 
   function buildPool() {
     var m = MODES[state.mode];
@@ -1034,9 +1040,7 @@
 
   // ---- 다크 모드 ----
   function isDark() {
-    var attr = document.documentElement.dataset.theme;
-    if (attr) return attr === 'dark';
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return document.documentElement.dataset.theme === 'dark';
   }
   function renderTheme() {
     var on = isDark();

@@ -42,6 +42,11 @@ async function loadData(page, data) {
 }
 
 const visible = (page, sel) => page.isVisible(sel);
+// 학습 방식 스위치를 원하는 값으로 맞춘다 (영작 = 스위치 켜짐)
+async function setStyle(page, want) {
+  const on = (await page.getAttribute('#style-toggle', 'aria-checked')) === 'true';
+  if (on !== (want === 'write')) await page.click('#style-toggle');
+}
 // 학습 화면에서만 '← 홈'을 누른다 (홈에서는 버튼이 숨겨짐)
 async function goHome(page) {
   for (const sel of ['#study-close', '#flash-close', '#home-btn']) {
@@ -75,6 +80,14 @@ async function main() {
       check('데이터 저장 후 홈 표시', await visible(page, '#home-view'));
       const menus = await page.$$eval('#seg-section [data-section]', (els) => els.map((e) => e.dataset.section));
       check('홈 학습 선택: 단어/구문/Daily Review + 오답노트 버튼', ['vocab', 'pattern', 'review'].every((m) => menus.includes(m)) && (await visible(page, '#wrong-btn')), menus.join(','));
+      // 기본값: 라이트 모드, 영작 모드 Off(Flash card). 바꾼 값은 새로고침 후에도 유지
+      const theme0 = await page.evaluate(() => document.documentElement.dataset.theme);
+      const style0 = await page.getAttribute('#style-toggle', 'aria-checked');
+      check('기본값: 라이트 모드 + 영작 모드 Off', theme0 === 'light' && style0 === 'false', `${theme0}, aria=${style0}`);
+      await page.click('#style-toggle');
+      await page.reload();
+      await page.waitForSelector('#home-view:not(.hidden)');
+      check('영작 모드 On 선택 후 새로고침해도 유지', (await page.getAttribute('#style-toggle', 'aria-checked')) === 'true');
       check('페이지 오류 없음 (홈)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
@@ -83,6 +96,7 @@ async function main() {
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
+      await setStyle(page, 'write');
       await page.click('#seg-section [data-section="vocab"]');
       await setSel(page, '#day-from', '1');
       await page.click('#start-btn');
@@ -108,10 +122,11 @@ async function main() {
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
+      await setStyle(page, 'write');
       await page.evaluate(() => localStorage.removeItem('gamma:wrong'));
       await page.click('#seg-section [data-section="vocab"]');
       await setSel(page, '#day-from', '1');
-      await page.click('#style-toggle');
+      await setStyle(page, 'flash');
       await page.click('#start-btn');
       await page.waitForSelector('#flash-view:not(.hidden)');
       const front = await page.textContent('#flash-front');
@@ -131,6 +146,7 @@ async function main() {
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
+      await setStyle(page, 'write');
       await page.evaluate(() => localStorage.removeItem('progress'));
       await page.click('#seg-section [data-section="vocab"]');
       await setSel(page, '#day-from', '1');
@@ -161,6 +177,7 @@ async function main() {
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
+      await setStyle(page, 'write');
       await page.evaluate(() => localStorage.removeItem('progress'));
       await page.click('#seg-section [data-section="review"]');
       const labels = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
@@ -187,6 +204,7 @@ async function main() {
     {
       const { ctx, page, errors } = await newPage(browser, url);
       await loadData(page, data);
+      await setStyle(page, 'write');
       await page.evaluate(() => {
         localStorage.removeItem('progress');
         localStorage.setItem('gamma:wrong', JSON.stringify({ vocab: { '1': ['v01:01', 'v01:02'] } }));
@@ -216,6 +234,7 @@ async function main() {
     for (const width of [390, 360]) {
       const { ctx, page, errors } = await newPage(browser, url, width);
       await loadData(page, data);
+      await setStyle(page, 'write');
       const screens = ['home', 'setup', 'study'];
       let overflow = false;
       await page.click('#seg-section [data-section="vocab"]');
