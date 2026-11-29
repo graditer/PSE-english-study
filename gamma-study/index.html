@@ -27,7 +27,7 @@
   body { margin: 0; min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
   /* 휴대폰 기준(아이폰 15 이후 393×852, 갤럭시 S 시리즈 360~430폭): 폭은 화면에 맞추고 노치·하단 안전 영역을 피한다 */
   main { box-sizing: border-box; width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto;
-    padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
   @media (min-width: 600px) { main { max-width: 560px; } }
   button, select, input, textarea { font: inherit; }
   button { cursor: pointer; }
@@ -102,6 +102,8 @@
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
   .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
   #study-banner, #flash-banner { text-align: center; }
+  .data-foot { margin-top: 56px; text-align: center; font-size: 13px; color: var(--muted); }
+  .link-btn { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; min-height: 44px; padding: 0 8px; }
   .start-row { display: flex; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--navy); }
   .start-row .btn { min-width: 0; }
   .start-row #setup-resume-btn { flex: 7 1 0; }
@@ -202,11 +204,9 @@
     <select id="style-select" class="hidden"><option value="write">영작</option><option value="flash" selected>Flash card</option></select>
     <select id="order-select" class="hidden"><option value="seq">순서대로</option><option value="rand">랜덤</option></select>
 
-    <div class="card" style="margin-top:14px">
-      <div class="muted" id="data-summary"></div>
-      <div class="row" style="margin-top:8px">
-        <button id="reimport" class="btn">데이터 다시 불러오기</button>
-      </div>
+    <div class="data-foot">
+      <div id="data-summary"></div>
+      <button id="reimport" class="link-btn">데이터 다시 불러오기</button>
     </div>
   </section>
 
