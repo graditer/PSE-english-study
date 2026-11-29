@@ -93,7 +93,6 @@
       <div class="muted" id="data-summary"></div>
       <div class="row" style="margin-top:8px">
         <button id="reimport" class="btn">데이터 다시 불러오기</button>
-        <button id="clear-data" class="btn">데이터 지우기</button>
       </div>
     </div>
   </section>
@@ -199,17 +198,6 @@
       });
     });
   }
-  function dbDelete() {
-    return openDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction(STORE, 'readwrite');
-        tx.objectStore(STORE).delete(DATA_KEY);
-        tx.oncomplete = function () { db.close(); resolve(); };
-        tx.onerror = function () { db.close(); reject(tx.error); };
-      });
-    });
-  }
-
   // ---- 정규화·채점 ----
   function normalize(s) {
     return String(s || '')
@@ -297,12 +285,6 @@
     });
   });
   $('reimport').addEventListener('click', function () { showImport('새 파일을 선택하면 기존 데이터를 덮어씁니다.'); });
-  $('clear-data').addEventListener('click', function () {
-    if (!confirm('이 기기의 교재 데이터를 지울까요? 다시 불러와야 합니다.')) return;
-    dbDelete().then(function () { state.data = null; showImport('데이터를 지웠습니다.'); })
-      .catch(function (e) { alert('지우지 못했습니다: ' + e); });
-  });
-
   // ---- 설정 화면 ----
   var MODES = {
     vocab: { title: '단어', book: 'class', kinds: ['vocab'], types: null },
