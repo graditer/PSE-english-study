@@ -161,7 +161,7 @@ async function main() {
       check('단어 시작 옆에 이어서 진행하기 버튼 표시', await visible(page, '#setup-resume-btn'));
       const boxes = await page.evaluate(() => ['#setup-resume-btn', '#start-btn'].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
       const ratio = boxes[0].w / (boxes[0].w + boxes[1].w);
-      check(`이어서 : 시작하기 ≈ 80 : 20 (${Math.round(ratio * 100)} : ${Math.round((1 - ratio) * 100)})`, ratio > 0.76 && ratio < 0.84, JSON.stringify(boxes));
+      check(`이어서 : 시작하기 ≈ 70 : 30 (${Math.round(ratio * 100)} : ${Math.round((1 - ratio) * 100)})`, ratio > 0.66 && ratio < 0.74, JSON.stringify(boxes));
       const fits = await page.$eval('#start-btn', (e) => e.scrollWidth <= e.clientWidth);
       check('시작하기 글자가 칸 안에 한 줄로 들어감 (이어서 버튼이 보일 때)', fits);
       const progressText = await page.textContent('#setup-resume-btn');
