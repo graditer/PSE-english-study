@@ -27,12 +27,12 @@
   body { margin: 0; min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
   /* 휴대폰 기준(아이폰 15 이후 393×852, 갤럭시 S 시리즈 360~430폭): 폭은 화면에 맞추고 노치·하단 안전 영역을 피한다 */
   main { box-sizing: border-box; width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto;
-    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+    padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
   @media (min-width: 600px) { main { max-width: 560px; } }
   button, select, input, textarea { font: inherit; }
   button { cursor: pointer; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
-  .app-title { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin: 8px 0 28px; word-break: keep-all; color: var(--navy); }
+  .app-title { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 16px; word-break: keep-all; color: var(--navy); }
   /* 'PSE - The' 아래에만 그라데이션 밑줄: 진하게 시작해 오른쪽으로 갈수록 옅어진다 */
   .app-org { position: relative; display: inline-block; padding-bottom: 8px; }
   .app-org::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--navy) 0%, rgba(30,44,138,0) 100%); }
@@ -52,6 +52,7 @@
   .field label { font-size: 14px; color: var(--muted); }
   select, input[type="text"] { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); width: 100%; }
   .status { min-height: 1.5em; margin-top: 8px; }
+  #setup-status:empty { display: none; }
   /* 학습 화면 */
   .progress { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
@@ -83,7 +84,7 @@
   .track .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
   .style-pill[aria-checked="true"] .track { background: var(--accent); }
   .style-pill[aria-checked="true"] .track .knob { left: 21px; }
-  .seg-label { font-size: 15px; font-weight: 700; color: var(--fg); margin: 18px 0 8px; }
+  .seg-label { font-size: 15px; font-weight: 700; color: var(--fg); margin: 12px 0 6px; }
   .seg { display: flex; gap: 6px; }
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
   .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
@@ -105,16 +106,17 @@
   .actions .btn { min-height: 52px; font-size: 18px; border-radius: 14px; }
   .flash-card { border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); text-align: center; }
   #study-banner, #flash-banner { text-align: center; }
-  #home-view:not(.hidden) { display: flex; flex-direction: column; min-height: calc(100dvh - 32px); }
-  .data-foot { margin-top: auto; padding-top: 24px; text-align: center; font-size: 13px; color: var(--muted); }
+  main { display: flex; flex-direction: column; }
+  #home-view:not(.hidden) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .data-foot { margin-top: auto; padding-top: 16px; text-align: center; font-size: 13px; color: var(--muted); }
   .link-btn { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; min-height: 44px; padding: 0 8px; }
-  .start-row { display: flex; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--navy); }
+  .start-row { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--navy); }
   .start-row .btn { min-width: 0; }
   .start-row #setup-resume-btn { flex: 7 1 0; }
   .start-row #start-btn { flex: 3 1 0; white-space: nowrap; font-size: 17px; padding: 0 6px; }
   .start-row #setup-resume-btn.hidden + #start-btn { flex: 1 1 0; }
-  .wrong-entry { width: 100%; margin-top: 18px; border: 2px solid var(--navy); color: var(--navy); font-weight: 600; min-height: 48px; }
-  .big { min-height: 52px; font-size: 18px; width: 100%; }
+  .wrong-entry { width: 100%; margin-top: 12px; border: 2px solid var(--navy); color: var(--navy); font-weight: 600; min-height: 44px; }
+  .big { min-height: 48px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
   .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
@@ -182,7 +184,7 @@
       <button class="btn" data-scope="range">기간 설정</button>
     </div>
 
-    <div class="seg-label" id="day-label" style="margin-top:12px">Day선택</div>
+    <div class="seg-label" id="day-label">Day선택</div>
     <div class="row" id="day-pick">
       <select id="day-from" class="day-sel"></select>
       <span id="tilde" class="hidden" style="font-size:18px;color:var(--muted)">~</span>

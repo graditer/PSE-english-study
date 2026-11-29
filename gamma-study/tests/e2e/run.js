@@ -242,6 +242,8 @@ async function main() {
       await setStyle(page, 'write');
       const screens = ['home', 'setup', 'study'];
       let overflow = false;
+      const homeFits = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1);
+      check(`${width}×${height} 홈 스크롤 없음`, homeFits, await page.evaluate(() => `scrollH=${document.documentElement.scrollHeight}, innerH=${window.innerHeight}`));
       await page.click('#seg-section [data-section="vocab"]');
       overflow = overflow || await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       await page.click('#seg-section [data-section="vocab"]');
