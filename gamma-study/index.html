@@ -488,16 +488,7 @@
   // ---- 설정 화면 ----
   var MODES = {
     vocab: { title: '단어', book: 'class', kinds: ['vocab'], types: null },
-    pattern: {
-      title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'],
-      types: [
-        { value: 'all', label: '전체', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'] },
-        { value: 'pattern', label: '① 변형 (평서·의문·부정·부정 의문)', kinds: ['pattern'] },
-        { value: 'sentence', label: '② 번호 한 줄 문장', kinds: ['sentence'] },
-        { value: 'sentence_alt', label: '③ 한글 두 표현', kinds: ['sentence_alt'] },
-        { value: 'dialogue', label: '대화 (A/B)', kinds: ['dialogue'] }
-      ]
-    },
+    pattern: { title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'], types: null },
     review: { title: 'Daily Review', book: 'review', kinds: ['review'], types: null }
   };
 
