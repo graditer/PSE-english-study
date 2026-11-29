@@ -76,6 +76,7 @@
   .seg { display: flex; gap: 6px; }
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
   .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+  .day-sel { flex: 1; min-width: 0; }
   .big { min-height: 52px; font-size: 18px; width: 100%; }
   .tabs .btn { flex: 1 1 0; padding: 0 8px; }
   .tabs .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -130,29 +131,27 @@
 
   <!-- 2) 홈 = 시작 화면: 고르고 바로 시작 -->
   <section id="home-view" class="hidden">
-    <div class="seg-label">학습</div>
+    <div class="seg-label">학습모드</div>
     <div class="seg" id="seg-section">
       <button class="btn" data-section="vocab">단어</button>
       <button class="btn" data-section="pattern">구문</button>
       <button class="btn" data-section="review">Daily Review</button>
     </div>
 
-    <div class="seg-label">범위</div>
+    <div class="seg-label">범위선택</div>
     <div class="seg" id="seg-scope">
       <button class="btn" data-scope="single">단일 Day</button>
-      <button class="btn" data-scope="range">기간</button>
+      <button class="btn" data-scope="range">기간 설정</button>
     </div>
 
-    <div class="field" style="margin-top:12px">
-      <label id="day-from-label" for="day-from">Day</label>
-      <select id="day-from"></select>
-    </div>
-    <div class="field hidden" id="day-to-field">
-      <label for="day-to">끝 Day</label>
-      <select id="day-to"></select>
+    <div class="seg-label" id="day-label" style="margin-top:12px">Day선택</div>
+    <div class="row" id="day-pick">
+      <select id="day-from" class="day-sel"></select>
+      <span id="tilde" class="hidden" style="font-size:18px;color:var(--muted)">~</span>
+      <span id="day-to-field" class="hidden" style="flex:1"><select id="day-to" class="day-sel" style="width:100%"></select></span>
     </div>
 
-    <div class="seg-label">출제 순서</div>
+    <div class="seg-label">출제모드</div>
     <div class="seg" id="seg-order">
       <button class="btn" data-order="seq">순서대로</button>
       <button class="btn" data-order="rand">랜덤</button>
@@ -531,7 +530,8 @@
   function applyScope() {
     var single = $('scope-select').value === 'single';
     $('day-to-field').classList.toggle('hidden', single);
-    $('day-from-label').textContent = single ? 'Day' : '시작 Day';
+    $('day-label').textContent = single ? 'Day선택' : '기간선택';
+    $('tilde').classList.toggle('hidden', single);
     if (single) $('day-to').value = $('day-from').value;
   }
   $('scope-select').addEventListener('change', applyScope);
