@@ -213,12 +213,9 @@
       </div>
     </div>
     <div class="card">
-      <p class="muted" style="margin:0 0 8px">오답 기록을 파일로 내보내면 저장소가 지워져도 복구할 수 있습니다.</p>
+      <p class="muted" style="margin:0 0 8px">전체 오답을 CSV 파일로 저장합니다. 엑셀이나 구글 시트에서 바로 열 수 있습니다.</p>
       <div class="row">
-        <button id="wrong-export" class="btn">내보내기</button>
-        <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">
-          가져오기<input id="wrong-import" type="file" accept="application/json,.json" class="hidden">
-        </label>
+        <button id="wrong-export" class="btn primary">CSV로 내보내기</button>
       </div>
       <div id="wrong-status" class="status muted" role="status"></div>
     </div>
@@ -769,47 +766,39 @@
     renderWrongDays();
     $('wrong-detail').classList.add('hidden');
   }
+  // CSV: 엑셀·구글 시트에서 열 수 있도록 UTF-8 BOM을 붙인다
+  function csvCell(v) {
+    var t = String(v == null ? '' : v);
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
   function exportWrong() {
-    var payload = { version: 1, exportedAt: new Date().toISOString(), wrong: loadWrong() };
-    var blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+    var w = loadWrong(), map = itemById();
+    var rows = [['구분', 'Day', '한글', '영어(정답)', '같은 뜻 표현']];
+    ['vocab', 'pattern', 'review'].forEach(function (sec) {
+      var byDay = w[sec] || {};
+      Object.keys(byDay).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (d) {
+        (byDay[d] || []).forEach(function (id) {
+          var x = map[id];
+          if (!x) return;
+          var alts = (x.answers || []).filter(function (a) { return a !== x.en; }).join(' / ');
+          rows.push([SECTION_LABEL[sec], d, x.ko, x.en, alts]);
+        });
+      });
+    });
+    if (rows.length === 1) { $('wrong-status').textContent = '내보낼 오답이 없습니다.'; return; }
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = url; a.download = 'gamma-wrong.json';
+    a.href = url; a.download = 'gamma-wrong.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    $('wrong-status').textContent = (rows.length - 1) + '문항을 내보냈습니다.';
   }
-  function importWrong(file) {
-    file.text().then(function (txt) {
-      var data = JSON.parse(txt);
-      if (!data || typeof data.wrong !== 'object') throw new Error('오답 파일 형식이 아닙니다.');
-      if (!confirm('현재 오답 기록을 파일 내용으로 바꿀까요?')) return;
-      saveWrong(data.wrong);
-      $('wrong-status').textContent = '가져왔습니다.';
-      renderWrongTabs();
-      renderWrongDays();
-      $('wrong-detail').classList.add('hidden');
-    }).catch(function (e) {
-      $('wrong-status').textContent = '가져오지 못했습니다: ' + (e && e.message ? e.message : e);
-    });
-  }
-
-  document.querySelectorAll('#wrong-view [data-sec]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      state.wrongSec = this.getAttribute('data-sec');
-      state.wrongDay = null;
-      renderWrongTabs();
-      renderWrongDays();
-      $('wrong-detail').classList.add('hidden');
-    });
-  });
   $('wrong-study').addEventListener('click', startWrongStudy);
   $('wrong-delete').addEventListener('click', deleteSelectedWrong);
   $('wrong-clear').addEventListener('click', clearWrongDay);
   $('wrong-export').addEventListener('click', exportWrong);
-  $('wrong-import').addEventListener('change', function () {
-    if (this.files && this.files[0]) importWrong(this.files[0]);
-    this.value = '';
-  });
 
   function finish() {
     var total = state.items.length;
