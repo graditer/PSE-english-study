@@ -74,7 +74,7 @@
   .style-pill .style-label { font-size: 12px; font-weight: 700; line-height: 1; }
   .style-pill[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .style-icon { font-size: 26px; line-height: 1; display: inline-block; transform: scaleX(-1); }
-  .theme-icon { font-size: 20px; line-height: 1; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); background: var(--card); }
+  .theme-icon { font-size: 26px; line-height: 1; min-width: 64px; min-height: 52px; padding: 0; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); background: var(--card); }
   .theme-icon[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
   .track { position: relative; display: inline-block; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background .15s; }
   .track .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
@@ -597,7 +597,7 @@
     $('style-toggle').setAttribute('aria-checked', String($('style-select').value === 'write'));
     mark('seg-scope', 'data-scope', $('scope-select').value);
     var isWrite = $('style-select').value === 'write';
-    $('style-label').textContent = isWrite ? '영작' : '플래시카드';
+    $('style-label').textContent = isWrite ? '영작모드' : '플래시카드';
     // 영작은 연필(가로 뒤집기), 플래시는 카드 묶음
     var icon = document.querySelector('#style-toggle .style-icon');
     icon.textContent = isWrite ? '✏️' : '🗂️';
