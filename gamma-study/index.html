@@ -23,7 +23,7 @@
   :root[data-theme="dark"] { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #111a2e; --line: #26324b; --accent: #3b63e0; --accent-fg: #ffffff; --navy: #8fa6ff; --ok: #4ade80; --bad: #f87171; --banner: #1a2748; }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(10px, 1.6vh, 22px); }
+  html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(8px, 1.2vh, 18px); }
   body { margin: 0; min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
   /* 휴대폰 기준(아이폰 15 이후 393×852, 갤럭시 S 시리즈 360~430폭): 폭은 화면에 맞추고 노치·하단 안전 영역을 피한다 */
   main { box-sizing: border-box; width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto;
@@ -76,7 +76,10 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .right { display: flex; align-items: center; gap: 8px; }
-  .guide-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--navy, var(--fg)); text-decoration: none; white-space: nowrap; }
+  #file-input { max-width: 100%; }
+  .guide-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 64px; min-height: 52px; padding: 4px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); text-decoration: none; }
+  .guide-icon { font-size: 22px; line-height: 1; }
+  .guide-label { font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
   .style-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 64px; min-height: 52px; padding: 4px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); }
   .style-pill .style-label { font-size: 12px; font-weight: 700; line-height: 1; }
   .style-pill[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
@@ -91,10 +94,10 @@
   /* 왼쪽: 선택 범위 → 오른쪽: 선택한 학습모드의 문항 수 (강조 알약). 홈은 스크롤 없이 한 화면이라 한 줄로 둔다 */
   /* 글자 크기는 섹션 라벨(.seg-label, 15px 굵게)과 맞춘다. 테두리·배경으로 다른 영역과 구분한다. */
   /* 위: 선택범위 라벨 / 아래: 범위 값(왼쪽) + 문항 수 알약(오른쪽) */
-  .scope-summary { padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--banner); }
+  .scope-summary { padding: 5px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--banner); }
   .scope-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .scope-range-text { font-size: 20px; font-weight: 800; color: var(--navy); white-space: nowrap; }
-  .scope-count { flex: none; display: inline-flex; align-items: baseline; gap: 3px; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); white-space: nowrap; }
+  .scope-count { flex: none; display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); white-space: nowrap; }
   .scope-count span { font-size: 14px; font-weight: 700; }
   .scope-count strong { font-size: 24px; font-weight: 800; line-height: 1.2; }
   .seg-label { font-size: 15px; font-weight: 700; color: var(--fg); margin: var(--gap) 0 8px; }
@@ -103,8 +106,8 @@
   /* 학습모드 탭은 한 줄(높이 44px)로 고정한다. "Daily Review"가 줄바꿈되면 53px로 커진다. */
   #seg-section .btn { white-space: nowrap; font-size: 16px; padding: 0 4px; }
   /* 홈 높이 통일: 선택 버튼·Day 선택·오답노트 보기 50px, 이어서 진행하기·시작하기 60px (상단 영작/플래시·다크 버튼 제외) */
-  #home-view .seg .btn, #home-view .day-sel, #home-view .wrong-entry { min-height: 50px; }
-  #home-view .start-row .btn { min-height: 60px; }
+  #home-view .seg .btn, #home-view .day-sel, #home-view .wrong-entry { min-height: 48px; }
+  #home-view .start-row .btn { min-height: 58px; }
   .seg .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
   .day-sel { flex: 1; min-width: 0; }
   .study-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -190,7 +193,7 @@
       </button>
     </div>
     <div class="right">
-      <a id="guide-link" class="pill guide-pill" href="onboarding.html" aria-label="사용법 보기">사용법</a>
+      <a id="guide-link" class="pill guide-pill" href="onboarding.html" aria-label="사용법 보기"><span class="guide-icon" aria-hidden="true">📖</span><span class="guide-label">사용법</span></a>
       <button id="theme-toggle" class="pill theme-icon" role="switch" aria-checked="false" aria-label="다크모드">🌙</button>
     </div>
   </header>
