@@ -62,6 +62,11 @@
   textarea.answer-input { width: 100%; min-height: 72px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); resize: vertical; }
   .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .actions .btn { flex: 1 1 auto; }
+  .flash-card { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 20px; cursor: pointer; }
+  .flash-card .front { font-size: 24px; font-weight: 700; word-break: break-word; }
+  .flash-card .back { font-size: 18px; word-break: keep-all; }
+  .flash-card .alts { font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-word; }
+  .flash-card .tap { font-size: 13px; color: var(--muted); margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -112,6 +117,13 @@
       <label for="day-to">끝 Day</label>
       <select id="day-to"></select>
     </div>
+    <div class="field hidden" id="style-field">
+      <label for="style-select">방식</label>
+      <select id="style-select">
+        <option value="write">영작 (한글 → 영어 입력)</option>
+        <option value="flash">Flash card (영어 → 뜻)</option>
+      </select>
+    </div>
     <div class="field">
       <label for="order-select">출제 순서</label>
       <select id="order-select">
@@ -142,8 +154,25 @@
 
       <div class="actions">
         <button id="check-btn" class="btn primary">확인</button>
+        <button id="speak-btn" class="btn hidden" aria-label="영어 듣기">🔊 듣기</button>
         <button id="next-btn" class="btn hidden">다음</button>
       </div>
+    </div>
+  </section>
+
+  <!-- 4-2) Flash card -->
+  <section id="flash-view" class="hidden">
+    <div class="progress" id="flash-progress"></div>
+    <div class="bar"><div id="flash-bar"></div></div>
+    <div class="flash-card" id="flash-card" role="button" tabindex="0" aria-label="카드 뒤집기">
+      <div class="front" id="flash-front"></div>
+      <div class="back hidden" id="flash-back"></div>
+      <div class="alts hidden" id="flash-alts"></div>
+      <div class="tap" id="flash-tap">카드를 누르면 뜻이 보입니다</div>
+    </div>
+    <div class="actions">
+      <button id="flash-speak" class="btn hidden" aria-label="영어 듣기">🔊 듣기</button>
+      <button id="flash-next" class="btn primary">다음</button>
     </div>
   </section>
 
@@ -231,13 +260,34 @@
     return answers.some(function (a) { return normalize(a) === u; });
   }
 
+  // ---- 음성(TTS): 브라우저 Web Speech API. 지원하지 않으면 버튼을 숨긴다 ----
+  var TTS_OK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  function pickEnglishVoice() {
+    var voices = window.speechSynthesis.getVoices() || [];
+    var us = voices.filter(function (v) { return /^en[-_]US/i.test(v.lang); });
+    var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+    return us[0] || en[0] || null;
+  }
+  function speak(text) {
+    if (!TTS_OK || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = 0.9;
+      var v = pickEnglishVoice();
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* 음성 재생 실패는 무시 */ }
+  }
+
   // ---- 상태 ----
   var state = { data: null, items: [], idx: 0, correct: 0, mode: null, pool: [], judged: false, scope: null };
   var el = {};
   function $(id) { return document.getElementById(id); }
 
   function setView(name) {
-    ['import-view', 'home-view', 'setup-view', 'study-view', 'done-view'].forEach(function (id) {
+    ['import-view', 'home-view', 'setup-view', 'study-view', 'flash-view', 'done-view'].forEach(function (id) {
       $(id).classList.toggle('hidden', id !== name);
     });
     $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
@@ -327,6 +377,8 @@
     state.mode = modeKey;
     $('setup-title').textContent = m.title + ' 설정';
     $('setup-status').textContent = '';
+    $('style-field').classList.toggle('hidden', modeKey !== 'vocab');
+    $('style-select').value = 'write';
     if (m.types) {
       $('type-field').classList.remove('hidden');
       fillSelect($('type-select'), m.types.map(function (t) { return t.value; }), function (v) {
@@ -383,10 +435,20 @@
     state.items = pool;
     state.idx = 0;
     state.correct = 0;
-    state.scope = { mode: state.mode, from: $('day-from').value, to: $('day-to').value, type: $('type-select').value, order: $('order-select').value };
-    showItem();
-    setView('study-view');
+    state.scope = { mode: state.mode, from: $('day-from').value, to: $('day-to').value, type: $('type-select').value, order: $('order-select').value, style: $('style-select').value };
+    startSession();
   });
+
+  function startSession() {
+    if (state.mode === 'vocab' && state.scope.style === 'flash') {
+      state.idx = 0;
+      showFlash();
+      setView('flash-view');
+    } else {
+      showItem();
+      setView('study-view');
+    }
+  }
 
   // ---- 학습 ----
   function showItem() {
@@ -409,6 +471,7 @@
     $('answer-box').classList.add('hidden');
     $('check-btn').classList.remove('hidden');
     $('next-btn').classList.add('hidden');
+    $('speak-btn').classList.add('hidden');
     input.focus();
   }
 
@@ -437,8 +500,58 @@
 
     $('check-btn').classList.add('hidden');
     $('next-btn').classList.remove('hidden');
+    if (TTS_OK) $('speak-btn').classList.remove('hidden');
     $('next-btn').focus();
   }
+
+  $('speak-btn').addEventListener('click', function () {
+    var item = state.items[state.idx];
+    if (item) speak(item.en);
+  });
+
+  // ---- Flash card (단어: 앞면 영어 → 뒷면 뜻) ----
+  function showFlash() {
+    var item = state.items[state.idx];
+    var total = state.items.length;
+    $('flash-progress').textContent = (state.idx + 1) + ' / ' + total;
+    $('flash-bar').style.width = (state.idx / total * 100) + '%';
+    $('flash-front').textContent = item.en;
+    $('flash-back').textContent = item.ko;
+    $('flash-back').classList.add('hidden');
+    var alts = (item.answers || []).filter(function (a) { return a !== item.en; });
+    $('flash-alts').textContent = alts.length ? '같은 뜻: ' + alts.join(' / ') : '';
+    $('flash-alts').classList.add('hidden');
+    $('flash-tap').classList.remove('hidden');
+    $('flash-speak').classList.toggle('hidden', !TTS_OK);
+    $('flash-next').textContent = (state.idx + 1 >= total) ? '완료' : '다음';
+  }
+  function flipFlash() {
+    var item = state.items[state.idx];
+    var revealed = !$('flash-back').classList.contains('hidden');
+    if (revealed) { // 다시 뒤집기: 앞면
+      $('flash-back').classList.add('hidden');
+      $('flash-alts').classList.add('hidden');
+      $('flash-tap').classList.remove('hidden');
+      return;
+    }
+    $('flash-back').classList.remove('hidden');
+    if ($('flash-alts').textContent) $('flash-alts').classList.remove('hidden');
+    $('flash-tap').classList.add('hidden');
+    speak(item.en);
+  }
+  $('flash-card').addEventListener('click', flipFlash);
+  $('flash-card').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipFlash(); }
+  });
+  $('flash-speak').addEventListener('click', function () {
+    var item = state.items[state.idx];
+    if (item) speak(item.en);
+  });
+  $('flash-next').addEventListener('click', function () {
+    state.idx++;
+    if (state.idx >= state.items.length) return finish();
+    showFlash();
+  });
 
   function next() {
     state.idx++;
@@ -468,7 +581,7 @@
     if (!s) return goHome();
     state.items = buildPool();
     state.idx = 0; state.correct = 0;
-    showItem(); setView('study-view');
+    startSession();
   });
 
   // ---- 다크 모드 ----
