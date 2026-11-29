@@ -456,7 +456,10 @@
       synth.cancel();
       if (synth.paused) synth.resume();
       // iOS는 cancel 직후 바로 speak하면 무음으로 끝나는 경우가 있어 잠깐 기다린다
-      setTimeout(function () { say(text, pickEnglishVoice(), true); }, 80);
+      var picked = pickEnglishVoice();
+      // [임시 진단] 어떤 음성을 골랐는지 배너에 잠깐 보여 준다. 원인 확인 후 제거한다.
+      flashBanner('[진단] 음성: ' + (picked ? picked.name + ' (' + picked.lang + ')' : '기본') + ' · 전체 ' + synth.getVoices().length + '개');
+      setTimeout(function () { say(text, picked, true); }, 80);
     } catch (e) { showSpeechError('exception'); }
   }
   function say(text, voice, allowRetry) {
@@ -489,12 +492,17 @@
   }
   // 오류는 학습 배너에 4초 동안 보여 주고 원래 문구로 돌린다
   function showSpeechError(code) {
-    // 플래시카드 화면이면 플래시 배너, 아니면 학습 배너에 표시한다
+    flashBanner('이 기기에서 음성을 재생하지 못했습니다 (코드: ' + code + ')');
+  }
+  // 플래시카드 화면이면 플래시 배너, 아니면 학습 배너에 잠시 보여 준 뒤 원래 문구로 돌린다
+  function flashBanner(msg) {
     var banner = $('flash-view').classList.contains('hidden') ? $('study-banner') : $('flash-banner');
     var prev = banner.textContent;
-    banner.textContent = '이 기기에서 음성을 재생하지 못했습니다 (코드: ' + code + ')';
-    clearTimeout(showSpeechError.t);
-    showSpeechError.t = setTimeout(function () { banner.textContent = prev; }, 4000);
+    banner.textContent = msg;
+    clearTimeout(flashBanner.t);
+    flashBanner.t = setTimeout(function () {
+      if (banner.textContent === msg) banner.textContent = prev;
+    }, 4000);
   }
 
   // ---- 상태 ----
