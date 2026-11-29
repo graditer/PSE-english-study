@@ -23,12 +23,13 @@
   :root[data-theme="dark"] { --bg: #161614; --fg: #ecece8; --muted: #9a9a94; --card: #1f1f1c; --line: #33332f; --accent: #58a77d; --accent-fg: #0f1a14; --ok: #58a77d; --bad: #d9825f; }
 
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; line-height: 1.5; }
-  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
+  main { width: 100%; max-width: 560px; margin: 0 auto; padding: 16px; }
   button, select, input, textarea { font: inherit; }
   button { cursor: pointer; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
-  .title { font-size: 20px; font-weight: 700; margin: 8px 0 16px; word-break: keep-all; }
+  .title { font-size: 24px; font-weight: 700; margin: 8px 0 16px; word-break: keep-all; }
   .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
   .menu { display: block; width: 100%; text-align: left; min-height: 56px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); margin-bottom: 10px; }
@@ -49,7 +50,7 @@
   .progress { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
   .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
-  .prompt { font-size: 19px; font-weight: 600; word-break: keep-all; line-height: 1.6; }
+  .prompt { font-size: 22px; font-weight: 600; word-break: keep-all; line-height: 1.6; }
   .prompt-alt { font-size: 16px; color: var(--muted); margin-top: 6px; word-break: keep-all; }
   .answer { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
   .answer.ok { border-color: var(--ok); }
@@ -70,8 +71,12 @@
   .day-btn { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: left; word-break: keep-all; }
   .wrong-day { margin-bottom: 10px; }
   .day-row { display: flex; gap: 8px; align-items: stretch; }
-  .day-row .day-btn { flex: 1; margin-bottom: 0; }
-  .day-row .btn { min-width: 96px; }
+  .day-row .day-btn { flex: 1; margin-bottom: 0; font-size: 17px; }
+  .day-row .btn { min-width: 104px; }
+  .day-btn { align-items: center; gap: 10px; }
+  .day-btn .name { flex: 1; text-align: left; }
+  .day-btn .cnt { color: var(--muted); font-size: 15px; white-space: nowrap; }
+  .day-btn .chev { font-size: 16px; color: var(--muted); width: 18px; text-align: center; }
   .day-body { border: 1px solid var(--line); border-top: none; border-radius: 0 0 10px 10px; padding: 4px 14px 12px; background: var(--card); margin-top: -4px; }
   .day-body .actions { margin-top: 10px; }
   .guide { font-size: 14px; color: var(--muted); margin: 0 0 12px; word-break: keep-all; line-height: 1.6; }
@@ -702,11 +707,18 @@
       var toggle = document.createElement('button');
       toggle.className = 'day-btn';
       toggle.setAttribute('aria-expanded', 'false');
-      toggle.textContent = '▾ ' + lf(Number(d));
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = lf(Number(d));
       var cnt = document.createElement('span');
-      cnt.className = 'muted';
+      cnt.className = 'cnt';
       cnt.textContent = w[d].length + '문항';
+      var chev = document.createElement('span');
+      chev.className = 'chev';
+      chev.textContent = '▾';
+      toggle.appendChild(name);
       toggle.appendChild(cnt);
+      toggle.appendChild(chev);
 
       var go = document.createElement('button');
       go.className = 'btn primary';
@@ -726,7 +738,7 @@
         if (open) buildWrongBody(body, sec, d);
         body.classList.toggle('hidden', !open);
         toggle.setAttribute('aria-expanded', String(open));
-        toggle.firstChild.textContent = (open ? '▴ ' : '▾ ') + lf(Number(d));
+        chev.textContent = open ? '▴' : '▾';
       });
 
       box.appendChild(wrap);
