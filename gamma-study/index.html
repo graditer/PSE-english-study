@@ -128,7 +128,7 @@
       <label for="style-select">방식</label>
       <select id="style-select">
         <option value="write">영작 (한글 → 영어 입력)</option>
-        <option value="flash">Flash card (영어 → 뜻)</option>
+        <option value="flash">Flash card (한글 → 영어 떠올리기)</option>
       </select>
     </div>
     <div class="field">
@@ -175,7 +175,7 @@
       <div class="front" id="flash-front"></div>
       <div class="back hidden" id="flash-back"></div>
       <div class="alts hidden" id="flash-alts"></div>
-      <div class="tap" id="flash-tap">카드를 누르면 뜻이 보입니다</div>
+      <div class="tap" id="flash-tap">카드를 누르면 영어가 보입니다</div>
     </div>
     <div class="actions">
       <button id="flash-speak" class="btn hidden" aria-label="영어 듣기">🔊 듣기</button>
@@ -531,34 +531,33 @@
   });
 
   // ---- Flash card (단어: 앞면 영어 → 뒷면 뜻) ----
+  // 앞면: 한글 뜻 → 머릿속으로 영어 떠올리기 → 뒷면: 영어 정답 (+ 같은 뜻 표현, 음성)
   function showFlash() {
     var item = state.items[state.idx];
     var total = state.items.length;
     $('flash-progress').textContent = (state.idx + 1) + ' / ' + total;
     $('flash-bar').style.width = (state.idx / total * 100) + '%';
-    $('flash-front').textContent = item.en;
-    $('flash-back').textContent = item.ko;
+    $('flash-front').textContent = item.ko;
+    $('flash-back').textContent = item.en;
     $('flash-back').classList.add('hidden');
     var alts = (item.answers || []).filter(function (a) { return a !== item.en; });
     $('flash-alts').textContent = alts.length ? '같은 뜻: ' + alts.join(' / ') : '';
     $('flash-alts').classList.add('hidden');
     $('flash-tap').classList.remove('hidden');
-    $('flash-speak').classList.toggle('hidden', !TTS_OK);
+    $('flash-speak').classList.add('hidden');
     $('flash-next').textContent = (state.idx + 1 >= total) ? '완료' : '다음';
   }
-  function flipFlash() {
+  function showFlashBack(on) {
     var item = state.items[state.idx];
+    $('flash-back').classList.toggle('hidden', !on);
+    $('flash-tap').classList.toggle('hidden', on);
+    $('flash-alts').classList.toggle('hidden', !on || !$('flash-alts').textContent);
+    $('flash-speak').classList.toggle('hidden', !on || !TTS_OK);
+    if (on) speak(item.en);
+  }
+  function flipFlash() {
     var revealed = !$('flash-back').classList.contains('hidden');
-    if (revealed) { // 다시 뒤집기: 앞면
-      $('flash-back').classList.add('hidden');
-      $('flash-alts').classList.add('hidden');
-      $('flash-tap').classList.remove('hidden');
-      return;
-    }
-    $('flash-back').classList.remove('hidden');
-    if ($('flash-alts').textContent) $('flash-alts').classList.remove('hidden');
-    $('flash-tap').classList.add('hidden');
-    speak(item.en);
+    showFlashBack(!revealed);
   }
   $('flash-card').addEventListener('click', flipFlash);
   $('flash-card').addEventListener('keydown', function (e) {
