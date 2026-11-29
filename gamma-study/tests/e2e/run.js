@@ -159,6 +159,11 @@ async function main() {
       await page.waitForSelector('#home-view:not(.hidden)');
       await page.click('#seg-section [data-section="vocab"]');
       check('단어 시작 옆에 이어서 진행하기 버튼 표시', await visible(page, '#setup-resume-btn'));
+      const boxes = await page.evaluate(() => ['#setup-resume-btn', '#start-btn'].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
+      const ratio = boxes[0].w / (boxes[0].w + boxes[1].w);
+      check(`이어서 : 시작하기 ≈ 80 : 20 (${Math.round(ratio * 100)} : ${Math.round((1 - ratio) * 100)})`, ratio > 0.76 && ratio < 0.84, JSON.stringify(boxes));
+      const fits = await page.$eval('#start-btn', (e) => e.scrollWidth <= e.clientWidth);
+      check('시작하기 글자가 칸 안에 한 줄로 들어감 (이어서 버튼이 보일 때)', fits);
       const progressText = await page.textContent('#setup-resume-btn');
       check('이어서 진행하기 버튼에 진행률 표시', progressText.includes('/'), progressText);
       await goHome(page);
@@ -239,6 +244,10 @@ async function main() {
       let overflow = false;
       await page.click('#seg-section [data-section="vocab"]');
       overflow = overflow || await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      await page.click('#seg-section [data-section="vocab"]');
+      const startH = await page.$eval('#start-btn', (e) => e.getBoundingClientRect().height);
+      const startFits = await page.$eval('#start-btn', (e) => e.scrollWidth <= e.clientWidth);
+      check(`${width}×${height} 시작하기 글자 한 줄`, startFits && startH <= 60);
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       overflow = overflow || await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
