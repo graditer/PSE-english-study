@@ -116,6 +116,9 @@
   .study-card .answer-input { text-align: center; }
   /* 카드 안의 하단 버튼 줄은 카드 색으로 맞춘다 (바깥 화면 배경색이 띠로 보이지 않게) */
   .study-card .actions { justify-content: center; background: var(--card); }
+  /* 입력칸에 포커스가 있을 때(키보드가 올라온 동안)는 하단 버튼을 고정하지 않는다.
+     고정되어 있으면 버튼이 키보드 위를 따라 올라와 작성 칸을 가린다. */
+  .study-card:focus-within .actions { position: static; }
   .answer-input { min-height: 56px; font-size: 18px; border-radius: 14px; }
   /* 듣기 버튼: 앱 톤(네이비 테두리·연한 배경)에 맞추고, 하단 줄에서 2:8 비율(듣기 2 · 다음 8) */
   /* 다음 버튼과 같은 글자 크기(18px)·굵기·높이(52px)·세로 가운데 정렬 */
