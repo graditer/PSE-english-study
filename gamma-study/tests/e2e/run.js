@@ -109,7 +109,7 @@ async function main() {
       await page.evaluate(() => localStorage.removeItem('gamma:wrong'));
       await page.click('#seg-section [data-section="vocab"]');
       await setSel(page, '#day-from', '1');
-      await page.click('#seg-style [data-style="flash"]');
+      await page.click('#style-toggle');
       await page.click('#start-btn');
       await page.waitForSelector('#flash-view:not(.hidden)');
       const front = await page.textContent('#flash-front');

@@ -67,9 +67,11 @@
   .emoji { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .seg-top { display: flex; gap: 6px; }
-  .seg-top .pill { min-height: 40px; padding: 0 12px; font-size: 15px; }
-  .seg-top .pill.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+  .style-pill { display: flex; align-items: center; gap: 10px; }
+  .track { position: relative; display: inline-block; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background .15s; }
+  .track .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .style-pill[aria-checked="true"] .track { background: var(--accent); }
+  .style-pill[aria-checked="true"] .track .knob { left: 21px; }
   .seg-label { font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
   .seg { display: flex; gap: 6px; }
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
@@ -106,10 +108,10 @@
   <header class="top">
     <div class="left">
       <button id="home-btn" class="btn hidden" aria-label="홈">← 홈</button>
-      <div id="seg-style" class="seg-top">
-        <button class="pill" data-style="write">영작</button>
-        <button class="pill" data-style="flash">Flash card</button>
-      </div>
+      <button id="style-toggle" class="pill style-pill" role="switch" aria-checked="true">
+        <span>영작 모드</span>
+        <span class="track"><span class="knob"></span></span>
+      </button>
     </div>
     <button id="theme-toggle" class="pill" role="switch" aria-checked="false">🌙 다크</button>
   </header>
@@ -377,7 +379,7 @@
       $(id).classList.toggle('hidden', id !== name);
     });
     $('home-btn').classList.toggle('hidden', name === 'home-view' || name === 'import-view');
-    $('seg-style').classList.toggle('hidden', name !== 'home-view');
+    $('style-toggle').classList.toggle('hidden', name !== 'home-view');
   }
 
   function countByKind(items) {
@@ -560,7 +562,7 @@
       });
     }
     mark('seg-section', 'data-section', state.mode);
-    mark('seg-style', 'data-style', $('style-select').value);
+    $('style-toggle').setAttribute('aria-checked', String($('style-select').value === 'write'));
     mark('seg-scope', 'data-scope', $('scope-select').value);
     mark('seg-order', 'data-order', $('order-select').value);
   }
@@ -568,8 +570,9 @@
     document.querySelectorAll('#seg-section [data-section]').forEach(function (b) {
       b.addEventListener('click', function () { selectSection(this.getAttribute('data-section')); });
     });
-    document.querySelectorAll('#seg-style [data-style]').forEach(function (b) {
-      b.addEventListener('click', function () { $('style-select').value = this.getAttribute('data-style'); renderHomeChoices(); });
+    $('style-toggle').addEventListener('click', function () {
+      $('style-select').value = $('style-select').value === 'write' ? 'flash' : 'write';
+      renderHomeChoices();
     });
     document.querySelectorAll('#seg-scope [data-scope]').forEach(function (b) {
       b.addEventListener('click', function () { $('scope-select').value = this.getAttribute('data-scope'); applyScope(); renderHomeChoices(); });
