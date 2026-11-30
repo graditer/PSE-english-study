@@ -65,7 +65,7 @@ async function main() {
     process.exit(2);
   }
   const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
-  const day1Vocab = data.items.filter((x) => x.kind === 'vocab' && x.day === 1);
+  const day1Vocab = data.items.filter((x) => (x.kind === 'vocab' || x.kind === 'feeling') && x.day === 1);
   const byKo = Object.fromEntries(day1Vocab.map((x) => [x.ko, x.en]));
 
   const { server, url } = await startServer(0);
@@ -118,6 +118,36 @@ async function main() {
       await ctx.close();
     }
 
+    // 2-2. 느낌표현 영작 채점: 필수 단어만 순서대로 있으면 맞음 (추가 조건 없음)
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      // Day 1 느낌표현은 데이터 순서대로 나온다: 1) 나는 ~라고 생각해 2) 나는 ~라고 생각하지 않아
+      const expectKo = ['나는 ~라고 생각해', '나는 ~라고 생각하지 않아'];
+      const cases = [
+        [expectKo[0], 'I think it is fun', true],
+        [expectKo[1], 'I believe', false],
+      ];
+      for (let i = 0; i < cases.length; i++) {
+        const [ko, typed, want] = cases[i];
+        if (i > 0) await page.click('#next-btn');
+        const k = await page.textContent('#prompt-ko');
+        if (k !== ko) { check(`느낌표현 준비: ${ko}`, false, k); break; }
+        await page.fill('#answer-input', typed);
+        await page.click('#check-btn');
+        const v = await page.textContent('#answer-box');
+        const ok = want ? v.includes('정답') : v.includes('다시');
+        check(`느낌표현 채점 "${typed}" → ${want ? '맞음' : '틀림'}`, ok, v.replace(/\s+/g, ' ').slice(0, 40));
+      }
+      check('페이지 오류 없음 (느낌표현 영작)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 3. Flash card: 한글 앞면 → 뒤집으면 영어 뒷면, 기록 없음
     {
       const { ctx, page, errors } = await newPage(browser, url);
@@ -135,9 +165,125 @@ async function main() {
       await page.click('#flash-card');
       const back = await page.textContent('#flash-back');
       check('뒤집으면 영어 뒷면', back === byKo[front], back);
+      const itemFront = data.items.find((x) => x.ko === front);
+      const ipaShown = await visible(page, '#flash-ipa');
+      check('뒤집으면 발음기호 표시 (데이터에 있을 때만)', ipaShown === !!(itemFront && itemFront.ipa), itemFront && itemFront.ipa ? itemFront.ipa : 'none');
+      check('Day 1 단어 첫 카드는 느낌표현 (느낌표현 먼저)', front === '나는 ~라고 생각해', front);
       const wrongStore = await page.evaluate(() => localStorage.getItem('gamma:wrong'));
       check('Flash card는 오답을 기록하지 않음', !wrongStore, wrongStore || 'none');
       check('페이지 오류 없음 (Flash)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 3-2. Flash card 보조: 프로그레스 바(1/N부터), 이전 버튼, 360px 치수·가로 넘침
+    {
+      const { ctx, page, errors } = await newPage(browser, url, 360, 780);
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      await page.evaluate(() => { localStorage.removeItem('gamma:flash-auto'); localStorage.removeItem('gamma:flash-auto-sec'); });
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await setStyle(page, 'flash');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      const prog = async () => (await page.textContent('#flash-progress')).trim();
+      const total = Number((await prog()).split('/')[1]);
+      const barW = () => page.$eval('#flash-bar', (e) => parseFloat(e.style.width));
+      check('첫 카드 프로그레스 바 = 1/N', Math.abs((await barW()) - 100 / total) < 0.01, `${await barW()}% (N=${total})`);
+      check('첫 카드에서 이전 버튼 비활성', await page.$eval('#flash-prev', (e) => e.disabled));
+      await page.click('#flash-next');
+      check('두 번째 카드에서 이전 버튼 활성', !(await page.$eval('#flash-prev', (e) => e.disabled)));
+      await page.click('#flash-prev');
+      check('이전 누르면 1 / N으로 돌아감', (await prog()) === `1 / ${total}`, await prog());
+      await page.click('#flash-next');
+      for (let i = 0; i < total - 2; i++) await page.click('#flash-next');
+      check('마지막 카드 프로그레스 바 100%', (await barW()) === 100, `${await barW()}%`);
+      check('마지막 카드 버튼은 완료', (await page.textContent('#flash-next')).trim() === '완료');
+      check('360×780 플래시 화면 가로 넘침 없음', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+      const sizes = await page.evaluate(() => ['#auto-btn', '#auto-range', '#flash-prev', '#flash-next'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().height)));
+      check('360px 자동재생·이전·다음 버튼 높이 44px 이상', sizes.every((h) => h >= 44), sizes.join('/'));
+      const setRange = (v) => page.evaluate((val) => { const r = document.getElementById('auto-range'); r.value = String(val); r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }, v);
+      await setRange(1);
+      check('슬라이더 중간 → 5초', (await page.textContent('.auto-ticks span.on')).trim() === '5초', await page.textContent('.auto-ticks span.on'));
+      await setRange(2);
+      check('슬라이더 끝 → 10초 (저장)', (await page.textContent('.auto-ticks span.on')).trim() === '10초' && (await page.evaluate(() => localStorage.getItem('gamma:flash-auto-sec'))) === '10');
+      await setRange(0);
+      check('슬라이더 처음 → 3초', (await page.textContent('.auto-ticks span.on')).trim() === '3초');
+      const rowOneLine = await page.evaluate(() => { const b = document.querySelector('#auto-btn').getBoundingClientRect(); const r = document.querySelector('#auto-range').getBoundingClientRect(); return Math.abs(b.top - r.top) < 2 && b.height <= 44 && r.height <= 44; });
+      check('자동재생 버튼과 슬라이더가 한 줄 (높이 44px 이하)', rowOneLine);
+      const widths = await page.evaluate(() => ['#flash-prev', '#flash-next'].map((s) => document.querySelector(s).getBoundingClientRect().width));
+      check('360px 이전:다음 버튼 너비 3:7', Math.abs(widths[0] / (widths[0] + widths[1]) - 0.3) < 0.02, widths.map(Math.round).join(' : '));
+      check('페이지 오류 없음 (Flash 보조)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 3-3. 자동재생: 3초 앞면 → 뒤집기 → 3초 → 다음 카드, 끄면 멈춤
+    {
+      const { ctx, page, errors } = await newPage(browser, url, 390, 844);
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      await page.evaluate(() => { localStorage.removeItem('gamma:flash-auto'); localStorage.removeItem('gamma:flash-auto-sec'); });
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await setStyle(page, 'flash');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      const wOff = await page.$eval('#auto-btn', (e) => Math.round(e.getBoundingClientRect().width));
+      await page.click('#auto-btn');
+      const wOn = await page.$eval('#auto-btn', (e) => Math.round(e.getBoundingClientRect().width));
+      check('자동재생 버튼 크기 고정 (글자 수 맞춤, 켜도 꺼도 같은 너비)', wOff === wOn, `${wOff}px / ${wOn}px`);
+      check('자동재생 켜짐 표시 (⏸ 정　　지)', (await page.textContent('#auto-btn')).includes('정\u3000\u3000지'));
+      check('자동재생 켜짐은 저장하지 않음 (다음 시작은 정지)', (await page.evaluate(() => localStorage.getItem('gamma:flash-auto'))) === null);
+      await page.waitForSelector('#flash-back:not(.hidden)', { timeout: 5000 });
+      check('앞면 3초 뒤 자동으로 뒤집힘', true);
+      await page.waitForFunction(() => document.getElementById('flash-progress').textContent.trim().startsWith('2 /'), null, { timeout: 6000 });
+      check('뒤집힌 3초 뒤 다음 카드(2 / N)', true);
+      await page.click('#auto-btn');
+      check('자동재생 끄면 꺼짐 표시 (▶ 자동재생)', (await page.textContent('#auto-btn')).includes('자동재생'));
+      await page.waitForTimeout(3500);
+      const still = (await page.textContent('#flash-progress')).trim();
+      check('끄고 나면 카드가 넘어가지 않음', still.startsWith('2 /'), still);
+      await page.click('#auto-btn');
+      await goHome(page);
+      await page.click('#seg-section [data-section="vocab"]');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      check('플래시카드를 다시 시작하면 자동재생은 정지 상태', (await page.getAttribute('#auto-btn', 'aria-pressed')) === 'false');
+      check('페이지 오류 없음 (자동재생)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 3-4. 플래시카드 완료 화면: 맞힌 개수 문구 없음, 재학습 진행하기(7) 오른쪽 · 홈으로(3) 왼쪽
+    {
+      const { ctx, page, errors } = await newPage(browser, url, 360, 780);
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await setStyle(page, 'flash');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      const total = Number((await page.textContent('#flash-progress')).split('/')[1]);
+      for (let i = 0; i < total; i++) await page.click('#flash-next');
+      await page.waitForSelector('#done-view:not(.hidden)');
+      check('플래시카드 완료 화면에 맞힌 개수 문구 없음', !(await visible(page, '#done-summary')) && (await page.textContent('#done-summary')).trim() === '');
+      check('완료 버튼 이름 "재학습 진행하기"', (await page.textContent('#again-btn')).trim() === '재학습 진행하기');
+      const bx = await page.evaluate(() => ['#home-btn2', '#again-btn'].map((s) => document.querySelector(s).getBoundingClientRect()));
+      check('완료 화면 홈으로 왼쪽 · 재학습 오른쪽', bx[0].left < bx[1].left);
+      const r = bx[0].width / (bx[0].width + bx[1].width);
+      check('완료 화면 버튼 비율 3:7', Math.abs(r - 0.3) < 0.02, `${Math.round(bx[0].width)} : ${Math.round(bx[1].width)}`);
+      check('완료 제목: 오늘의 단어 학습을 완료했습니다.', (await page.textContent('#done-title')).trim() === '오늘의 단어 학습을 완료했습니다.', await page.textContent('#done-title'));
+      const gaps = await page.evaluate(() => {
+        const card = document.getElementById('done-view').getBoundingClientRect();
+        const t = document.getElementById('done-title').getBoundingClientRect();
+        const b = document.querySelector('.done-actions').getBoundingClientRect();
+        return [Math.round(b.top - t.bottom), Math.round(card.bottom - b.bottom)];
+      });
+      const lefts = await page.evaluate(() => [document.getElementById('done-title').getBoundingClientRect().left, document.getElementById('home-btn2').getBoundingClientRect().left]);
+      check('완료 제목 시작점 = 왼쪽 버튼 시작점', Math.abs(lefts[0] - lefts[1]) < 1, lefts.map(Math.round).join(' / '));
+      check('완료 화면 제목과 버튼 사이 간격 24px 이상', gaps[0] >= 24, `${gaps[0]}px`);
+      check('완료 화면 버튼 아래 여백 20px 이상', gaps[1] >= 20, `${gaps[1]}px`);
+      check('페이지 오류 없음 (완료 화면)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
 
@@ -159,10 +305,12 @@ async function main() {
       await page.click('#seg-section [data-section="vocab"]');
       check('단어 시작 옆에 이어서 진행하기 버튼 표시', await visible(page, '#setup-resume-btn'));
       const boxes = await page.evaluate(() => ['#setup-resume-btn', '#start-btn'].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
-      const ratio = boxes[0].w / (boxes[0].w + boxes[1].w);
-      check(`이어서 : 시작하기 ≈ 70 : 30 (${Math.round(ratio * 100)} : ${Math.round((1 - ratio) * 100)})`, ratio > 0.66 && ratio < 0.74, JSON.stringify(boxes));
-      const fits = await page.$eval('#start-btn', (e) => e.scrollWidth <= e.clientWidth);
-      check('시작하기 글자가 칸 안에 한 줄로 들어감 (이어서 버튼이 보일 때)', fits);
+      check('저장된 진행이 있으면 시작 버튼 이름: 새로 시작하기', (await page.textContent('#start-btn')).trim() === '새로 시작하기');
+      const fits = await page.evaluate(() => ['#start-btn', '#setup-resume-btn'].every((q) => { const e = document.querySelector(q); return e.scrollWidth <= e.clientWidth && Math.round(e.getBoundingClientRect().height) <= 60; }));
+      check('새로 시작하기 · 이어서 진행하기: 글자 한 줄 (칸 안)', fits, JSON.stringify(boxes.map((b) => Math.round(b.w))));
+      const vw = await page.evaluate(() => document.documentElement.clientWidth);
+      { const st = boxes[1].w, rs = boxes[0].w; check(`새로 시작하기 : 이어서 진행하기 ≈ 40 : 60 (${Math.round(st / (st + rs) * 100)} : ${Math.round(rs / (st + rs) * 100)})`, Math.abs(st / (st + rs) - 0.4) < 0.02); }
+      check('두 버튼 합이 화면 안에 들어감', boxes[0].w + boxes[1].w <= vw - 20, `${Math.round(boxes[0].w)} + ${Math.round(boxes[1].w)} / ${vw}`);
       const progressText = await page.textContent('#setup-resume-btn');
       check('이어서 진행하기 버튼에 진행률 표시', progressText.includes('/'), progressText);
       await goHome(page);
@@ -284,7 +432,7 @@ async function main() {
       await setSel(page, '#day-to', '5');
       await page.click('#seg-section [data-section="vocab"]');
       let shown = await top();
-      check('단어 선택: 범위·개수 표시', JSON.stringify(shown) === JSON.stringify({ range: 'Day 03~05', label: '단어', num: String(count(['vocab'], 'class', 3, 5)) }), JSON.stringify(shown));
+      check('단어 선택: 범위·개수 표시', JSON.stringify(shown) === JSON.stringify({ range: 'Day 03~05', label: '단어', num: String(count(['vocab', 'feeling'], 'class', 3, 5)) }), JSON.stringify(shown));
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       const total = ((await page.textContent('#progress-text')).match(/\/\s*(\d+)/) || [])[1];

@@ -28,7 +28,7 @@
 | 필드 | 필수 | 설명 |
 |---|---|---|
 | `id` | ✔ | 고유 번호. 오답노트와 진행 저장에 쓴다. |
-| `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①: 변형 4개) · `sentence`(구문 ②: 번호 한 줄 문장) · `sentence_alt`(구문 ③: 한글 표현 2개 + 영어 1개) · `dialogue`(구문 대화: A/B 한 턴) · `review`(Daily Review) |
+| `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①: 변형 4개) · `sentence`(구문 ②: 번호 한 줄 문장) · `sentence_alt`(구문 ③: 한글 표현 2개 + 영어 1개) · `dialogue`(구문 대화: A/B 한 턴) · `review`(Daily Review) · `feeling`(느낌표현: 단어 학습모드 안, 영작·플래시카드 모두 사용, 한글 뜻은 생성본, `req`로 채점) |
 | `book` | ✔ | `class`(Class 교재) · `review`(Daily Review 교재). Day 번호 체계가 다르므로 구분한다. |
 | `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음), review는 2~19 (Day 1은 오리엔테이션이라 Review 없음). |
 | `ko` | ✔ | 화면에 보여 줄 한글 |
@@ -106,3 +106,16 @@
 
 - `private-data/gamma-data.json`의 `topics`에 Day별 학습주제(원문)를 둔다. 설정 화면의 Day 선택 목록에 표시하는 용도다.
 - 학습 중 힌트는 제공하지 않는다 (효과가 없어 제거).
+
+## 발음기호 (`ipa`, 단어만)
+- 형식: IPA, 북미식(General American). 예: `"ipa": "/hæv ə blæst/"`. 강세는 `ˈ`(주), `ˌ`(부)로 표시.
+- 기준: 항목의 첫 번째 정답(`answers[0]`)을 발음한다. 대괄호 대안은 첫 번째 것만 쓴다.
+- 생성 방법: CMU Pronouncing Dictionary(미국 영어)를 IPA로 변환해 만들었다 (2026-11-30). 사전에 없는 항목(기호·숫자·약어 등 14개)은 `ipa`가 없다.
+- `ipa_generated: true`. 사용자 검수 전이다.
+- 느낌표현(`feeling`)에는 발음기호를 넣지 않는다 (사용자 결정, 2026-11-30).
+
+## 느낌표현 채점 (`req`, kind `feeling`만)
+- `req`: 필수 단어 묶음 배열. 묶음은 **입력에 순서대로** 있으면 된다. 묶음 안의 `|`는 택1, 축약형(I'm ↔ I am, It's ↔ It is)도 택1로 적는다.
+- 자리표시(`S + V`, `V`, `~ing`, 괄호, 한글)는 채점하지 않는다. 추가 조건(최소 길이 등)은 없다.
+- 예: `"req": ["It's all|It is all", "fault"]` → "its all his fault" 맞음, "It is my fault" 틀림.
+- `answers`는 정답 표시용으로만 쓴다.
