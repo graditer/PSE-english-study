@@ -826,7 +826,7 @@
   function startSession() {
     if (isFlashMode() && state.scope.style === 'flash') {
       setAutoBtn(false); // 자동재생은 선택 사항: 플래시카드를 시작할 때마다 정지 상태에서 시작
-      state.idx = 0;
+      // state.idx는 호출하는 쪽이 정한다 (처음 시작 0, 이어서 진행은 저장된 위치를 유지)
       showFlash();
       setView('flash-view');
     } else {

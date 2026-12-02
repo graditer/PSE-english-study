@@ -325,6 +325,102 @@ async function main() {
       await ctx.close();
     }
 
+    // 4-2. 플래시카드 진행 저장: 3번 카드까지 본 뒤 홈 → 이어서 진행하면 3번 카드부터
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await setStyle(page, 'flash');
+      await page.evaluate(() => localStorage.removeItem('progress'));
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '1');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      await page.click('#flash-next');
+      await page.click('#flash-next');
+      await goHome(page);
+      await page.click('#seg-section [data-section="vocab"]');
+      const resumeText = await page.textContent('#setup-resume-btn');
+      check('플래시카드 저장 후 이어서 진행하기 (3/N) 표시', resumeText.includes('(3/'), resumeText);
+      await page.click('#setup-resume-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      const fp = (await page.textContent('#flash-progress')).trim();
+      check('플래시카드 이어서 진행: 저장된 위치(3 /)에서 시작', fp.startsWith('3 /'), fp);
+      await goHome(page);
+      await page.click('#seg-section [data-section="vocab"]');
+      await page.click('#setup-resume-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      check('플래시카드 두 번째 이어하기도 같은 위치', (await page.textContent('#flash-progress')).trim().startsWith('3 /'));
+      check('페이지 오류 없음 (플래시 진행 저장)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 4-3. 이어서 진행하기 전체 점검: 학습모드(단어·구문·Daily Review) × 방식(영작·플래시카드)
+    {
+      const anyKo = {};
+      data.items.forEach((x) => { if (!(x.ko in anyKo)) anyKo[x.ko] = x.en; });
+      for (const sec of ['vocab', 'pattern', 'review']) {
+        for (const style of ['write', 'flash']) {
+          const tag = `${sec}/${style}`;
+          const { ctx, page, errors } = await newPage(browser, url);
+          await loadData(page, data);
+          await setStyle(page, style);
+          await page.evaluate(() => localStorage.removeItem('progress'));
+          await page.click(`#seg-section [data-section="${sec}"]`);
+          const firstDay = await page.$eval('#day-from', (s) => s.options[0].value);
+          await setSel(page, '#day-from', firstDay);
+          await page.click('#start-btn');
+          if (style === 'write') {
+            await page.waitForSelector('#study-view:not(.hidden)');
+            // 1번: 틀림, 2번: 맞힘 (맞힘 개수 복원 확인용), 3번: 입력만 하고 확인 안 누름
+            await page.fill('#answer-input', 'zzz');
+            await page.click('#check-btn');
+            await page.click('#next-btn');
+            const ko2 = (await page.textContent('#prompt-ko')).trim();
+            await page.fill('#answer-input', anyKo[ko2] || 'zzz');
+            await page.click('#check-btn');
+            await page.click('#next-btn');
+            await page.fill('#answer-input', 'half typed');
+          } else {
+            await page.waitForSelector('#flash-view:not(.hidden)');
+            await page.click('#flash-next');
+            await page.click('#flash-next');
+          }
+          const before = style === 'write'
+            ? (await page.textContent('#progress-text')).trim()
+            : (await page.textContent('#flash-progress')).trim();
+          await goHome(page);
+          await page.click(`#seg-section [data-section="${sec}"]`);
+          const resumeBtn = await page.textContent('#setup-resume-btn');
+          check(`[${tag}] 저장 후 이어서 진행하기 표시`, await visible(page, '#setup-resume-btn'), resumeBtn);
+          await page.click('#setup-resume-btn');
+          const viewSel = style === 'write' ? '#study-view:not(.hidden)' : '#flash-view:not(.hidden)';
+          await page.waitForSelector(viewSel);
+          if (style === 'write') {
+            const now = (await page.textContent('#progress-text')).trim();
+            const idxOk = now.startsWith('3 /');
+            check(`[${tag}] 이어하기 위치 3번 (확인 전 중단 문항부터)`, idxOk, `before=${before} now=${now}`);
+            check(`[${tag}] 맞은 문항 개수 복원`, now.split('맞은 문항 ')[1] === before.split('맞은 문항 ')[1], now);
+            const inputVal = await page.inputValue('#answer-input');
+            check(`[${tag}] 확인 전 입력 내용은 복원되지 않음 (문항 새로 시작)`, inputVal === '', `"${inputVal}"`);
+          } else {
+            const now = (await page.textContent('#flash-progress')).trim();
+            check(`[${tag}] 이어하기 위치 3번`, now.startsWith('3 /'), `before=${before} now=${now}`);
+          }
+          // 끝까지 풀면 진행 삭제
+          if (style === 'flash') {
+            const total = Number((await page.textContent('#flash-progress')).split('/')[1]);
+            for (let i = 2; i < total; i++) await page.click('#flash-next');
+            await page.waitForSelector('#done-view:not(.hidden)');
+            await goHome(page);
+            await page.click(`#seg-section [data-section="${sec}"]`);
+            check(`[${tag}] 끝까지 풀면 이어하기 진행 삭제`, !(await visible(page, '#setup-resume-btn')));
+          }
+          check(`[${tag}] 페이지 오류 없음`, errors.length === 0, errors.join(' | '));
+          await ctx.close();
+        }
+      }
+    }
+
     // 5. Daily Review: 범위(단일 Day) — Day 2 = 5문장
     {
       const { ctx, page, errors } = await newPage(browser, url);

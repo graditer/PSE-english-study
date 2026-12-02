@@ -66,7 +66,7 @@
 - 체크박스 열 가로 29px은 44px 터치 기준의 예외로 **확정**했다 (사용자 결정, 세로는 44px).
 
 ## 5. 테스트
-- E2E: `cd tests/e2e && npm install && npm test` → **현재 109/109 통과 (2026-11-30).** Playwright, 로컬 Chrome 사용.
+- E2E: `cd tests/e2e && npm install && npm test` → **현재 142/142 통과 (2026-12-02).** Playwright, 로컬 Chrome 사용.
 - 교재 데이터는 `private-data/gamma-data.json`에서 읽어 테스트 중에만 브라우저에 주입한다.
 - 테스트 중 Chrome이 종료되면 재실행한다.
 
