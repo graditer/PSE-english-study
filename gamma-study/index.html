@@ -458,16 +458,39 @@
     }
     return true;
   }
+  // 줄임말을 풀어 쓴 형태를 후보로 만든다 ('re→are, 've→have, 'm→am, 'll→will, let's→let us).
+  // 대명사 뒤의 's는 is·has 두 가지를 모두 후보로 둔다 (소유격 driver's 등은 건드리지 않는다).
+  function formVariants(s) {
+    var t = String(s || '').replace(/[’‘]/g, "'")
+      .replace(/\blet's\b/gi, 'let us')
+      .replace(/'re\b/gi, ' are')
+      .replace(/'ve\b/gi, ' have')
+      .replace(/'m\b/gi, ' am')
+      .replace(/'ll\b/gi, ' will');
+    var pronS = /\b(it|he|she|that|there|what|who|where|here|this|how|when|which)'s\b/i;
+    if (!pronS.test(t)) return [t];
+    var g = /\b(it|he|she|that|there|what|who|where|here|this|how|when|which)'s\b/gi;
+    return [t.replace(g, '$1 is'), t.replace(g, '$1 has')];
+  }
   function judge(item, typed) {
-    var u = normalize(typed);
-    if (!u) return null; // 빈 입력은 채점하지 않는다
-    if (item.req) return containsGroupsInOrder(u.split(' '), item.req);
-    var answers = item.answers || [];
-    if (item.answers_mode === 'ordered_words') {
-      var uw = u.split(' ');
-      return answers.some(function (a) { return containsInOrder(uw, normalize(a).split(' ')); });
+    if (!String(typed || '').trim()) return null; // 빈 입력은 채점하지 않는다
+    if (item.req && !item.req.length) return true; // 아무 입력이나 맞는 항목 (예: S + V ↗?)
+    var inputs = formVariants(typed).map(normalize).filter(function (x) { return x; });
+    if (!inputs.length) return null; // 영문자·숫자가 없는 입력은 채점하지 않는다
+    if (item.req) {
+      return inputs.some(function (u) { return containsGroupsInOrder(u.split(' '), item.req); });
     }
-    return answers.some(function (a) { return normalize(a) === u; });
+    var answers = [];
+    (item.answers || []).forEach(function (a) {
+      formVariants(a).forEach(function (v) { answers.push(normalize(v)); });
+    });
+    if (item.answers_mode === 'ordered_words') {
+      return inputs.some(function (u) {
+        var uw = u.split(' ');
+        return answers.some(function (a) { return containsInOrder(uw, a.split(' ')); });
+      });
+    }
+    return inputs.some(function (u) { return answers.indexOf(u) !== -1; });
   }
 
   // ---- 상태 ----
@@ -614,7 +637,7 @@
 
   // ---- 설정 화면 ----
   var MODES = {
-    vocab: { title: '단어', book: 'class', kinds: ['vocab', 'feeling'], types: null },
+    vocab: { title: '단어', book: 'class', kinds: ['vocab', 'feeling', 'expression'], types: null },
     pattern: { title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'], types: null },
     review: { title: 'Daily Review', book: 'review', kinds: ['review'], types: null }
   };
@@ -738,9 +761,11 @@
       return x.book === m.book && m.kinds.indexOf(x.kind) !== -1 && x.day >= from && x.day <= to;
     });
     if (modeKey === 'vocab') {
-      // 같은 Day 안에서는 느낌표현을 단어보다 먼저 낸다 (자주 쓰는 표현이라)
+      // 같은 Day 안에서는 느낌표현 → Expressions → 단어 순으로 낸다 (표현을 먼저 익히려고)
+      var KIND_ORDER = { feeling: 0, expression: 1 };
       list = list.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) {
-        var fa = a.x.kind === 'feeling' ? 0 : 1, fb = b.x.kind === 'feeling' ? 0 : 1;
+        var fa = KIND_ORDER[a.x.kind] !== undefined ? KIND_ORDER[a.x.kind] : 2;
+        var fb = KIND_ORDER[b.x.kind] !== undefined ? KIND_ORDER[b.x.kind] : 2;
         return (a.x.day - b.x.day) || (fa - fb) || (a.i - b.i);
       }).map(function (o) { return o.x; });
     }
@@ -1012,7 +1037,7 @@
   var SECTION_LABEL = { vocab: '단어', pattern: '구문', review: 'Daily Review' };
   var SECTION_BOOK = { vocab: 'class', pattern: 'class', review: 'review' };
   function sectionOf(item) {
-    if (item.kind === 'vocab' || item.kind === 'feeling') return 'vocab'; // 느낌표현은 단어 섹션
+    if (item.kind === 'vocab' || item.kind === 'feeling' || item.kind === 'expression') return 'vocab'; // 느낌표현·Expressions는 단어 섹션
     if (item.kind === 'review') return 'review';
     return 'pattern'; // pattern · sentence · sentence_alt
   }

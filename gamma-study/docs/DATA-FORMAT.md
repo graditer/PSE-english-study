@@ -70,6 +70,7 @@
 - `[x / y]` (대괄호): 선택지. 하나만 고르면 정답 → `break [the law / a promise]` → `break the law`, `break a promise`
 - `skip (a meal)`: 괄호는 있을 때와 없을 때 모두 정답 → `skip`, `skip a meal`
 - 품사 표기(`N.`, `V.`, `adj.`, `PVt(i).` 등)는 떼고 영어 표현만 쓴다.
+- **줄임말은 풀어 쓴 형태와 같은 답이다 (2026-12-02).** 입력과 정답 양쪽을 같은 규칙으로 펼쳐서 비교한다. `'re`→are, `'ve`→have, `'m`→am, `'ll`→will, `let's`→let us. 대명사 뒤의 `'s`(it, he, she, that, there, what, who, where, here, this, how, when, which)는 is·has 둘 다 인정한다. 소유격(`driver's`)은 바꾸지 않는다. `n't`, `can't`, `won't`는 기존 규칙대로다.
 - `s/o`, `s/t`, `N`, `kg` 같은 **불특정 자리표시는 정답에서 뺀다.** 예: `pay s/o back` → `pay back`. 이 항목은 `answers_mode: "ordered_words"`로 표시하고, 입력에 정답 단어가 순서대로 들어 있으면 맞은 것으로 본다. (예: `pay him back`, `pay my friend back` 모두 정답) 자리표시가 있는 항목은 57개다.
 
 ## 한글 뜻 규칙
@@ -92,7 +93,16 @@
 
 `answers_mode: "ordered_words"` 항목은 57개입니다.
 
-**아직 넣지 않은 것:** ④(Delta Review 한 줄 쌍), 느낌 표현, Expressions. 원시 데이터는 `private-data/phrases-raw.json`에 있습니다.
+**아직 넣지 않은 것:** ④(Delta Review 한 줄 쌍). 원시 데이터는 `private-data/phrases-raw.json`에 있습니다.
+
+## Expressions (`expression`, 2026-12-02 추가)
+- 교재 `GM2 Class Materials`의 Day별 **Expressions 박스**다. 15블록 (Day 01~06, 08, 09, 11, 13, 14, 16~19). Day 07·10·12·15·20에는 없다.
+- `book: class`, `source: original`. 영어·한글은 교재 원문 그대로 둔다.
+- 채점은 느낌표현과 같다: `req`(필수 단어 묶음, 순서대로). `answers`는 `[en]`으로 표시용만 둔다.
+- 단어 학습모드 안에서 같은 Day의 **느낌표현 → Expressions → 단어** 순으로 출제한다. 영작·플래시카드 모두 사용.
+- 제외: Expressions 박스 밖의 문법 표(Tense Review, be going to, think (that) 등)와 `If` 예문 표.
+- `S + V ↗?`(Day 03, ~라고?)는 `req: []`로 둔다. 빈 `req`는 **아무 입력이나 맞는 것**으로 채점한다 (빈 칸만 아니면 맞음).
+- 개수: 69개 (블록별 1~11개).
 
 ## 대화 규칙 (dialogue)
 

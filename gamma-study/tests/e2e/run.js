@@ -65,7 +65,7 @@ async function main() {
     process.exit(2);
   }
   const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
-  const day1Vocab = data.items.filter((x) => (x.kind === 'vocab' || x.kind === 'feeling') && x.day === 1);
+  const day1Vocab = data.items.filter((x) => (x.kind === 'vocab' || x.kind === 'feeling' || x.kind === 'expression') && x.day === 1);
   const byKo = Object.fromEntries(day1Vocab.map((x) => [x.ko, x.en]));
 
   const { server, url } = await startServer(0);
@@ -432,7 +432,7 @@ async function main() {
       await setSel(page, '#day-to', '5');
       await page.click('#seg-section [data-section="vocab"]');
       let shown = await top();
-      check('단어 선택: 범위·개수 표시', JSON.stringify(shown) === JSON.stringify({ range: 'Day 03~05', label: '단어', num: String(count(['vocab', 'feeling'], 'class', 3, 5)) }), JSON.stringify(shown));
+      check('단어 선택: 범위·개수 표시', JSON.stringify(shown) === JSON.stringify({ range: 'Day 03~05', label: '단어', num: String(count(['vocab', 'feeling', 'expression'], 'class', 3, 5)) }), JSON.stringify(shown));
       await page.click('#start-btn');
       await page.waitForSelector('#study-view:not(.hidden)');
       const total = ((await page.textContent('#progress-text')).match(/\/\s*(\d+)/) || [])[1];
