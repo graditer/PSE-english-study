@@ -421,6 +421,24 @@ async function main() {
       }
     }
 
+    // 4-4. Daily Review 번호 체계 변경(v2): 예전 Review 진행·오답은 한 번 지우고, 단어 진행은 남긴다
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await page.evaluate(() => {
+        localStorage.removeItem('gamma:review-layout');
+        localStorage.setItem('gamma:progress', JSON.stringify({ review: { ids: ['r001'], idx: 0, correct: 0, scope: {}, style: 'write' }, vocab: { ids: ['v01:01'], idx: 0, correct: 0, scope: {}, style: 'write' } }));
+        localStorage.setItem('gamma:wrong', JSON.stringify({ review: { '8': ['r033'] }, vocab: { '1': ['v01:01'] } }));
+      });
+      await page.reload();
+      await page.waitForSelector('#home-view:not(.hidden)');
+      const after = await page.evaluate(() => ({ p: JSON.parse(localStorage.getItem('gamma:progress')), w: JSON.parse(localStorage.getItem('gamma:wrong')), f: localStorage.getItem('gamma:review-layout') }));
+      check('Daily Review 진행·오답 초기화, 단어 진행 유지', !('review' in after.p) && 'vocab' in after.p && !('review' in after.w) && 'vocab' in after.w, JSON.stringify(after));
+      check('번호 체계 표시(review-layout=v2) 저장', after.f === 'v2');
+      check('페이지 오류 없음 (Review 마이그레이션)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 5. Daily Review: 범위(단일 Day) — Day 2 = 5문장
     {
       const { ctx, page, errors } = await newPage(browser, url);
@@ -429,7 +447,7 @@ async function main() {
       await page.evaluate(() => localStorage.removeItem('progress'));
       await page.click('#seg-section [data-section="review"]');
       const labels = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
-      check('Review Day 목록은 2부터 시작 (Day 1 없음)', labels.length > 0 && labels[0].startsWith('Day 02'), labels[0]);
+      check('Review Day 목록은 1부터 시작 (Day 1 = 현재진행·과거진행)', labels.length > 0 && labels[0].startsWith('Day 01'), labels[0]);
       check('단일 Day 모드: 끝 Day 숨김', !(await visible(page, '#day-to-field')));
       await setSel(page, '#day-from', '2');
       await page.click('#start-btn');
@@ -546,12 +564,12 @@ async function main() {
       shown = await top();
       check('Daily Review 선택: 기간 유지 + 개수', shown.range === 'Day 03~05' && shown.num === String(count(['review'], 'review', 3, 5)), JSON.stringify(shown));
 
-      // Day 1은 Daily Review에 없으므로 가장 가까운 Day(2)로 옮기고, 끝 Day는 그대로 둔다
+      // Daily Review에도 Day 1이 있으므로 시작 Day는 그대로 1, 끝 Day도 3
       await page.click('#seg-section [data-section="vocab"]');
       await setSel(page, '#day-from', '1');
       await setSel(page, '#day-to', '3');
       await page.click('#seg-section [data-section="review"]');
-      check('Day 1 → Daily Review에서는 Day 2로, 끝 Day 3 유지', (await page.inputValue('#day-from')) === '2' && (await page.inputValue('#day-to')) === '3', `${await page.inputValue('#day-from')}~${await page.inputValue('#day-to')}`);
+      check('Day 1 → Daily Review에서도 Day 1 유지, 끝 Day 3 유지', (await page.inputValue('#day-from')) === '1' && (await page.inputValue('#day-to')) === '3', `${await page.inputValue('#day-from')}~${await page.inputValue('#day-to')}`);
 
       check('페이지 오류 없음 (홈 개수 표시)', errors.length === 0, errors.join(' | '));
       await ctx.close();

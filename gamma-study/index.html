@@ -1343,6 +1343,17 @@
 
   // ---- 시작 ----
   renderTheme();
+  // Daily Review 번호 체계가 바뀌었다 (2026-12-04: 줄 나누기 + Day 재배치). 예전 Review 진행·오답은 번호가 맞지 않으므로 한 번만 지운다.
+  function migrateReviewLayout() {
+    if (lsGet('review-layout') === 'v2') return;
+    try {
+      var all = loadAllProgress(); delete all.review; saveAllProgress(all);
+      var w = loadWrong(); delete w.review; saveWrong(w);
+      lsSet('review-layout', 'v2');
+    } catch (e) { /* 무시 */ }
+  }
+  migrateReviewLayout();
+
   dbGet().then(function (data) {
     if (data && !validateData(data)) { state.data = data; showHome(); }
     else { showImport(''); }

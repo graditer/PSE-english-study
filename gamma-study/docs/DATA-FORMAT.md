@@ -30,7 +30,7 @@
 | `id` | ✔ | 고유 번호. 오답노트와 진행 저장에 쓴다. |
 | `kind` | ✔ | `vocab`(단어) · `pattern`(구문 ①: 변형 4개) · `sentence`(구문 ②: 번호 한 줄 문장) · `sentence_alt`(구문 ③: 한글 표현 2개 + 영어 1개) · `dialogue`(구문 대화: A/B 한 턴) · `review`(Daily Review) · `feeling`(느낌표현: 단어 학습모드 안, 영작·플래시카드 모두 사용, 한글 뜻은 생성본, `req`로 채점) |
 | `book` | ✔ | `class`(Class 교재) · `review`(Daily Review 교재). Day 번호 체계가 다르므로 구분한다. |
-| `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음), review는 2~19 (Day 1은 오리엔테이션이라 Review 없음). |
+| `day` | ✔ | 교재 안의 Day 번호. class는 01~20(10 없음). review는 1~9, 11~19 (단어·구문 Day와 주제를 맞춘 번호, 2026-12-04 재배치). |
 | `ko` | ✔ | 화면에 보여 줄 한글 |
 | `ko_alt` | ③만 | 같은 영어에 대한 두 번째 한글 표현. 화면에 `ko`와 함께 보여 준다. |
 | `en` | ✔ | 기준이 되는 영어 표현/문장 |
@@ -40,7 +40,7 @@
 | `role` | 대화만 | `A` 또는 `B` |
 | `context` · `context_role` | 대화만 | 앞 턴의 영어와 화자. 영작 화면에 위쪽 맥락으로 보여 준다. 첫 턴에는 없다. |
 | `frame` | 패턴만 | `statement`(평서) · `question`(의문) · `negative`(부정) · `negative_question`(부정 의문) |
-| `n` | review만 | Review 문장 번호 (1~97) |
+| `n` | review만 | Review 문장 번호 (1~97). 두 줄짜리 문장을 나눈 항목(`r033-1`, `r033-2` 등)도 같은 `n`을 쓴다. |
 | `note` | 선택 | 원문 수정 등 기록 (예: `en_original`에 원문을 남긴다) |
 | `answers_mode` | 선택 | `ordered_words`: 자리표시가 있는 단어. 정답 단어가 순서대로 들어 있으면 맞은 것으로 본다. 기본값(없음)은 정규화 후 완전 일치. |
 
@@ -88,8 +88,8 @@
 | sentence (구문 ②) | 466 | 번호 한 줄 문장. 부사절 목록(`When I was…`), 표 제목, 잘린 문장은 제외 |
 | sentence_alt (구문 ③) | 81 | `/`로 나뉜 한글 2개 + 영어 1개 |
 | dialogue (대화) | 360 | 172개 대화의 턴. Dale's Class 페이지만 사용 |
-| review (Daily Review) | 97 | 굵은 글씨 기준 18 Day, Day 2~19 |
-| **합계** | **1,459** | `source: "generated"` 178개 포함 |
+| review (Daily Review) | 102 | 굵은 글씨 기준 18 Day, Day 1~9·11~19. 두 줄 문장 5개를 나눠 97→102 (2026-12-04) |
+| **합계** | **1,560** | `source: "generated"` 포함 (2026-12-04 기준) |
 
 `answers_mode: "ordered_words"` 항목은 57개입니다.
 
