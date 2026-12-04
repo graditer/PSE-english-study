@@ -57,6 +57,9 @@
   .status { min-height: 1.5em; margin-top: 8px; }
   #import-status { white-space: pre-line; }
   #setup-status:empty { display: none; }
+  .ess-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; margin-bottom: 8px; border-radius: 12px; background: #eef2ff; color: var(--navy); font-size: 14px; font-weight: 600; }
+  .ess-banner.hidden { display: none; }
+  #ess-apply { min-height: 44px; min-width: 0; padding: 0 12px; font-size: 15px; white-space: nowrap; }
   /* 학습 화면 */
   .progress { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
@@ -229,6 +232,10 @@
 
   <!-- 2) 홈 = 시작 화면: 고르고 바로 시작 -->
   <section id="home-view" class="hidden">
+    <div id="ess-banner" class="ess-banner hidden" role="status">
+      <span id="ess-banner-text"></span>
+      <button id="ess-apply" class="btn primary">지금 반영</button>
+    </div>
     <!-- 선택 범위(왼쪽 위) → 종류별 문항 수(왼쪽→오른쪽) -->
     <div id="scope-summary" class="scope-summary" aria-live="polite">
       <div class="scope-row">
@@ -241,6 +248,7 @@
       <button class="btn" data-section="vocab">단어</button>
       <button class="btn" data-section="pattern">구문</button>
       <button class="btn" data-section="review">Daily Review</button>
+      <button class="btn" data-section="essential">필수암기표현</button>
     </div>
 
     <div class="seg-label">범위선택</div>
@@ -535,8 +543,10 @@
   }
   function showHome() {
     applyTitle(state.data);
+    if (state.essLoaded) applyEssential(state.essRows || []);
     selectSection(state.mode || 'vocab');
     setView('home-view');
+    showEssBanner();
   }
   function showImport(msg) {
     setView('import-view');
@@ -639,7 +649,8 @@
   var MODES = {
     vocab: { title: '단어', book: 'class', kinds: ['vocab', 'feeling', 'expression'], types: null },
     pattern: { title: '구문', book: 'class', kinds: ['pattern', 'sentence', 'sentence_alt', 'dialogue'], types: null },
-    review: { title: 'Daily Review', book: 'review', kinds: ['review'], types: null }
+    review: { title: 'Daily Review', book: 'review', kinds: ['review'], types: null },
+    essential: { title: '필수암기표현', book: 'essential', kinds: ['essential'], types: null }
   };
 
   function dayOptions(book) {
@@ -687,8 +698,157 @@
   });
   $('day-to').addEventListener('change', updateScopeSummary);
 
+  // ---- 필수암기표현: 구글 시트(공개 링크, gviz CSV)에서 읽는다. 열: id, ko, eng ----
+  var ESS_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1OnxE7IsfpIiXpu6bj0yyqFUFL1Iu0CJ69TrrmkVXGig/gviz/tq?tqx=out:csv&gid=0';
+  var ESS_KEY = 'essential';
+  var ESS_INTERVAL = 10 * 60 * 1000; // 앱을 쓰는 동안 시트를 확인하는 간격 (교재 정리 주기가 하루 한 번이라 충분)
+  var essLastCheck = 0;
+  function parseCsv(text) {
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (q) {
+        if (c === '"') { if (text.charAt(i + 1) === '"') { cell += '"'; i++; } else { q = false; } }
+        else { cell += c; }
+      } else if (c === '"') { q = true; }
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text.charAt(i + 1) === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else { cell += c; }
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  // 정답 표기를 펼친다: [a / b] → a, b / (x) → x 있음·없음 / a / b → 각각 정답
+  function expandAnswer(src) {
+    var out = [];
+    function walk(str) {
+      if (out.length > 200) return;
+      var m = /\[([^\]]*)\]|\(([^)]*)\)/.exec(str);
+      if (!m) { out.push(str); return; }
+      var pre = str.slice(0, m.index), post = str.slice(m.index + m[0].length);
+      if (m[1] !== undefined) m[1].split(' / ').forEach(function (opt) { walk(pre + opt + post); });
+      else { walk(pre + m[2] + post); walk(pre + post); }
+    }
+    walk(String(src || ''));
+    var res = [];
+    out.forEach(function (x) {
+      x.split(' / ').forEach(function (a) {
+        a = a.replace(/\s+/g, ' ').trim();
+        if (a && res.indexOf(a) === -1) res.push(a);
+      });
+    });
+    return res;
+  }
+  function essItems(rows) {
+    return rows.filter(function (r) { return r.id && r.eng; }).map(function (r) {
+      return { id: r.id, kind: 'essential', book: 'essential', day: 1, ko: r.ko, en: r.eng, answers: expandAnswer(r.eng), source: 'sheet' };
+    });
+  }
+  function essCache() {
+    try {
+      var raw = lsGet(ESS_KEY);
+      var c = raw ? JSON.parse(raw) : null;
+      return (c && Array.isArray(c.rows)) ? c : null;
+    } catch (e) { return null; }
+  }
+  // 시트 행을 현재 문항 목록에 합친다 (저장 파일의 문항은 그대로 둔다)
+  function applyEssential(rows) {
+    var base = state.data.items.filter(function (x) { return x.kind !== 'essential'; });
+    state.data.items = base.concat(essItems(rows));
+  }
+  // 시트를 받는다. 실패하면 저장본을 쓴다 (처음 한 번뿐).
+  function checkEssential(cb) {
+    var c = essCache();
+    fetch(ESS_SHEET_URL, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.text();
+    }).then(function (txt) {
+      var all = parseCsv(txt);
+      if (all.length < 2) throw new Error('empty');
+      var head = all[0].map(function (h) { return h.trim(); });
+      var ci = head.indexOf('id'), ki = head.indexOf('ko'), ei = head.indexOf('eng');
+      if (ci < 0 || ei < 0) throw new Error('columns');
+      var rows = all.slice(1).map(function (r) { return { id: (r[ci] || '').trim(), ko: (r[ki] || '').trim(), eng: (r[ei] || '').trim() }; })
+        .filter(function (r) { return r.id && r.eng; });
+      try { lsSet(ESS_KEY, JSON.stringify({ at: Date.now(), rows: rows })); } catch (e) { /* 무시 */ }
+      onEssRows(rows, cb);
+    }).catch(function () {
+      if (!state.essLoaded && c) {
+        state.essLoaded = true; state.essRows = c.rows; applyEssential(c.rows);
+        if (cb) cb('인터넷에 연결되지 않아 저장된 목록을 씁니다.');
+        return;
+      }
+      if (cb) cb(state.essLoaded ? '' : '필수암기표현을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+    });
+  }
+  function essSig(rows) { return JSON.stringify(rows); }
+  // 앱을 새로 연 뒤 처음 받은 목록은 바로 반영한다. 그 뒤 바뀐 목록은 배너로 알리고, '지금 반영'을 눌러야 바뀐다.
+  function onEssRows(rows, cb) {
+    if (!state.essLoaded) {
+      state.essLoaded = true; state.essRows = rows; state.essPending = null;
+      applyEssential(rows);
+      if (cb) cb('시트에서 ' + rows.length + '개를 불러왔습니다.');
+      return;
+    }
+    if (essSig(rows) === essSig(state.essRows)) { state.essPending = null; showEssBanner(); if (cb) cb(''); return; }
+    state.essPending = rows;
+    showEssBanner();
+    if (cb) cb('');
+  }
+  // 바뀐 내용 요약: 새 id 개수, 내용이 바뀐 개수, 삭제된 개수
+  function essDiff(oldRows, newRows) {
+    var old = {}; oldRows.forEach(function (r) { old[r.id] = r; });
+    var fresh = newRows.filter(function (r) { return !old[r.id]; }).length;
+    var changed = newRows.filter(function (r) { return old[r.id] && (old[r.id].ko !== r.ko || old[r.id].eng !== r.eng); }).length;
+    var ids = {}; newRows.forEach(function (r) { ids[r.id] = true; });
+    var removed = oldRows.filter(function (r) { return !ids[r.id]; }).length;
+    return { fresh: fresh, changed: changed, removed: removed };
+  }
+  // 홈 화면에 있을 때만 배너를 띄운다. 학습 중이면 홈으로 돌아올 때 showHome이 다시 띄운다.
+  function showEssBanner() {
+    var home = !$('home-view').classList.contains('hidden');
+    var pend = state.essPending;
+    if (!home || !pend) { $('ess-banner').classList.add('hidden'); return; }
+    var d = essDiff(state.essRows || [], pend);
+    var parts = [];
+    if (d.fresh) parts.push('새 필수암기표현 ' + d.fresh + '개가 추가되었습니다.');
+    if (d.changed) parts.push('내용이 바뀐 항목 ' + d.changed + '개가 있습니다.');
+    if (d.removed) parts.push('삭제된 항목 ' + d.removed + '개가 있습니다.');
+    $('ess-banner-text').textContent = parts.join(' ');
+    $('ess-banner').classList.remove('hidden');
+  }
+  $('ess-apply').addEventListener('click', function () {
+    if (!state.essPending) return;
+    state.essRows = state.essPending; state.essPending = null;
+    applyEssential(state.essRows);
+    showEssBanner();
+    selectSection(state.mode || 'vocab');
+  });
+  // 확인 간격: 앱이 열려 있는 동안 10분마다, 화면이 다시 보일 때 10분이 지났으면 확인한다
+  function essTick() {
+    if (!state.data) return;
+    essLastCheck = Date.now();
+    checkEssential(null);
+  }
+  setInterval(essTick, ESS_INTERVAL);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && Date.now() - essLastCheck >= ESS_INTERVAL) essTick();
+  });
+  window.__essTick = essTick; // 테스트용
+
   // 홈에서 학습을 고른다: 섹션을 바꾸면 Day 목록과 이어하기 카드가 함께 바뀐다
   function selectSection(modeKey) {
+    if (modeKey === 'essential' && !state.essLoaded) {
+      state.mode = modeKey;
+      $('setup-status').textContent = '필수암기표현을 불러오는 중…';
+      checkEssential(function (msg) {
+        selectSection(modeKey);
+        $('setup-status').textContent = msg;
+      });
+      return;
+    }
     var m = MODES[modeKey];
     state.mode = modeKey;
     var days = dayOptions(m.book);
@@ -822,7 +982,7 @@
     startSession();
   });
 
-  function isFlashMode() { return state.mode === 'vocab' || state.mode === 'pattern' || state.mode === 'review'; }
+  function isFlashMode() { return state.mode === 'vocab' || state.mode === 'pattern' || state.mode === 'review' || state.mode === 'essential'; }
   function startSession() {
     if (isFlashMode() && state.scope.style === 'flash') {
       setAutoBtn(false); // 자동재생은 선택 사항: 플래시카드를 시작할 때마다 정지 상태에서 시작
@@ -1034,9 +1194,10 @@
 
   // ---- 오답노트 (영작 모드에서만 기록). 구조: { 섹션: { Day: [문항 ID] } } ----
   var WRONG_KEY = 'wrong';
-  var SECTION_LABEL = { vocab: '단어', pattern: '구문', review: 'Daily Review' };
-  var SECTION_BOOK = { vocab: 'class', pattern: 'class', review: 'review' };
+  var SECTION_LABEL = { vocab: '단어', pattern: '구문', review: 'Daily Review', essential: '필수암기표현' };
+  var SECTION_BOOK = { vocab: 'class', pattern: 'class', review: 'review', essential: 'essential' };
   function sectionOf(item) {
+    if (item.kind === 'essential') return 'essential';
     if (item.kind === 'vocab' || item.kind === 'feeling' || item.kind === 'expression') return 'vocab'; // 느낌표현·Expressions는 단어 섹션
     if (item.kind === 'review') return 'review';
     return 'pattern'; // pattern · sentence · sentence_alt
@@ -1311,7 +1472,11 @@
       if (!state.judged) check(); else next();
     }
   });
-  function goHome() { if (state.data) showHome(); else showImport(''); }
+  function goHome() {
+    if (state.data) showHome(); else showImport('');
+    // 학습을 마치고 홈으로 돌아오면, 마지막 확인이 1분 넘게 지났을 때 시트를 한 번 더 확인한다
+    if (state.data && Date.now() - essLastCheck > 60 * 1000) essTick();
+  }
   $('home-btn').addEventListener('click', goHome);
   $('study-close').addEventListener('click', goHome);
   $('flash-close').addEventListener('click', goHome);
@@ -1355,7 +1520,7 @@
   migrateReviewLayout();
 
   dbGet().then(function (data) {
-    if (data && !validateData(data)) { state.data = data; showHome(); }
+    if (data && !validateData(data)) { state.data = data; showHome(); checkEssential(null); }
     else { showImport(''); }
   }).catch(function () {
     showImport('이 브라우저에서는 데이터를 저장할 수 없습니다. 일반 모드에서 열어 주세요.');

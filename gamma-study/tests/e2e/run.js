@@ -439,6 +439,78 @@ async function main() {
       await ctx.close();
     }
 
+    // 4-5. 필수암기표현: 시트(gviz CSV)를 받아 학습모드로 쓴다 (네트워크는 테스트에서 고정 응답으로 대신함)
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      const csv = '"id","ko","eng"\n"ess-001","어이없어, 말도안돼","That\'s ridiculous!"\n"ess-002","뭐 할래, 뭐 하고 싶어?","What do you want to do?"\n"ess-003","[Make / Be] sure","Make sure"\n';
+      await page.route('**/gviz/tq?**', (route) => route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', headers: { 'Access-Control-Allow-Origin': '*' }, body: csv }));
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      await page.evaluate(() => { localStorage.removeItem('progress'); localStorage.removeItem('gamma:essential'); });
+      check('홈 학습모드 4개(필수암기표현 포함)', (await page.$$('#seg-section [data-section]')).length === 4);
+      await page.click('#seg-section [data-section="essential"]');
+      await page.waitForFunction(() => document.getElementById('scope-count-num').textContent.trim() === '3', null, { timeout: 8000 }).catch(() => {});
+      const cnt = (await page.textContent('#scope-count-num')).trim();
+      check('필수암기표현 문항 수 = 시트 행 수 (3)', cnt === '3', cnt);
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      check('필수암기표현 영작: 한글 표시', (await page.textContent('#prompt-ko')).includes('어이없어'));
+      await page.fill('#answer-input', "that's ridiculous");
+      await page.click('#check-btn');
+      check('필수암기표현 정답 채점 (축약형 포함)', (await page.textContent('#answer-box')).includes('정답입니다'));
+      check('페이지 오류 없음 (필수암기표현)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 4-6. 필수암기표현 자동 반영: 앱을 새로 열면 바로 반영, 쓰는 중에는 배너 후 '지금 반영', 학습 중에는 홈으로 돌아올 때 배너
+    {
+      const row = (id, ko, eng) => `"${id}","${ko}","${eng}"`;
+      const mk = (rows) => ['"id","ko","eng"', ...rows].join('\n') + '\n';
+      const base = [row('ess-001', '어이없어', "That's ridiculous!"), row('ess-002', '뭐 할래', 'What do you want to do?'), row('ess-003', '다른 것', 'something else')];
+      let csvNow = mk(base);
+      const serve = (route) => route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', headers: { 'Access-Control-Allow-Origin': '*' }, body: csvNow });
+      const { ctx, page, errors } = await newPage(browser, url);
+      await page.route('**/gviz/tq?**', serve);
+      await loadData(page, data);
+      await page.evaluate(() => { localStorage.removeItem('progress'); localStorage.removeItem('gamma:essential'); });
+      await page.reload();
+      await page.waitForSelector('#home-view:not(.hidden)');
+      await page.waitForTimeout(500);
+      await page.click('#seg-section [data-section="essential"]');
+      const count = async () => (await page.textContent('#scope-count-num')).trim();
+      check('앱을 열면 시트 3행이 바로 반영 (배너 없음)', (await count()) === '3' && !(await visible(page, '#ess-banner')), await count());
+
+      // 쓰는 중 변경: 배너로 알리고, 누르기 전에는 목록이 바뀌지 않는다
+      csvNow = mk([...base, row('ess-004', '다른 사람', 'someone else'), row('ess-005', '다른 곳', 'somewhere else')]);
+      await page.evaluate(() => window.__essTick());
+      await page.waitForFunction(() => !document.getElementById('ess-banner').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {});
+      const bannerText = (await page.textContent('#ess-banner-text')).trim();
+      check('새 행 2개: 배너 표시', bannerText.includes('2개가 추가'), bannerText);
+      check('배너를 누르기 전에는 문항 수 그대로 (3)', (await count()) === '3', await count());
+      await page.click('#ess-apply');
+      check('지금 반영 후 문항 수 5, 배너 숨김', (await count()) === '5' && !(await visible(page, '#ess-banner')), await count());
+
+      // 학습 중에는 배너를 띄우지 않고, 홈으로 돌아왔을 때 띄운다
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden), #flash-view:not(.hidden)');
+      csvNow = mk([...base, row('ess-004', '다른 사람', 'someone else'), row('ess-005', '다른 곳', 'somewhere else'), row('ess-006', '발 아파?', 'Do your feet hurt?')]);
+      await page.evaluate(() => window.__essTick());
+      await page.waitForTimeout(800);
+      check('학습 중에는 배너 숨김', !(await visible(page, '#ess-banner')));
+      await goHome(page);
+      await page.waitForFunction(() => !document.getElementById('ess-banner').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {});
+      check('홈으로 돌아오면 배너 표시', await visible(page, '#ess-banner'), (await page.textContent('#ess-banner-text')).trim());
+
+      // 앱을 새로 열면 바뀐 목록이 바로 반영된다
+      await page.reload();
+      await page.waitForSelector('#home-view:not(.hidden)');
+      await page.waitForTimeout(500);
+      await page.click('#seg-section [data-section="essential"]');
+      check('앱을 다시 열면 6행 바로 반영 (배너 없음)', (await count()) === '6' && !(await visible(page, '#ess-banner')), await count());
+      check('페이지 오류 없음 (필수암기표현 자동 반영)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 5. Daily Review: 범위(단일 Day) — Day 2 = 5문장
     {
       const { ctx, page, errors } = await newPage(browser, url);
