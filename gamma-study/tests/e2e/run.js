@@ -511,6 +511,39 @@ async function main() {
       await ctx.close();
     }
 
+    // 4-7. 필수암기표현 오답노트: 영작에서 틀리면 오답노트 '필수암기표현' 탭에 쌓이고, 풀어서 맞히면 빠진다
+    {
+      const row = (id, ko, eng) => `"${id}","${ko}","${eng}"`;
+      const csv = ['"id","ko","eng"', row('ess-001', '어이없어', "That's ridiculous!"), row('ess-002', '뭐 할래', 'What do you want to do?')].join('\n') + '\n';
+      const { ctx, page, errors } = await newPage(browser, url);
+      await page.route('**/gviz/tq?**', (route) => route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', headers: { 'Access-Control-Allow-Origin': '*' }, body: csv }));
+      await loadData(page, data);
+      await setStyle(page, 'write');
+      await page.evaluate(() => { localStorage.removeItem('progress'); localStorage.removeItem('wrong'); });
+      await page.click('#seg-section [data-section="essential"]');
+      await page.waitForFunction(() => document.getElementById('scope-count-num').textContent.trim() === '2', null, { timeout: 8000 }).catch(() => {});
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      const firstKo = (await page.textContent('#prompt-ko')).trim();
+      await page.fill('#answer-input', 'zzz');
+      await page.click('#check-btn');
+      await page.click('#next-btn');
+      await goHome(page);
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      await page.click('#wrong-view [data-sec="essential"]');
+      const dayNames = await page.$$eval('#wrong-days .day-btn .name', (els) => els.map((e) => e.textContent.trim()));
+      const dayCnt = await page.$$eval('#wrong-days .day-btn .cnt', (els) => els.map((e) => e.textContent.trim()));
+      check('필수암기표현 오답 탭에 틀린 문항 표시', dayNames.length === 1 && dayNames[0] === '필수암기표현' && dayCnt[0] === '1문항', JSON.stringify([dayNames, dayCnt]));
+      await page.click('#wrong-view .day-btn');
+      const body = await page.textContent('#wrong-days .day-body');
+      check('펼치면 틀린 한글이 보임', body.includes(firstKo), body.replace(/\s+/g, ' ').slice(0, 80));
+      await page.click('#wrong-view [data-sec="essential"]');
+      check('탭을 다시 눌러도 목록 유지', (await page.$$('#wrong-days .day-btn')).length === 1);
+      check('페이지 오류 없음 (필수암기표현 오답)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 5. Daily Review: 범위(단일 Day) — Day 2 = 5문장
     {
       const { ctx, page, errors } = await newPage(browser, url);

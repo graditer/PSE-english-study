@@ -111,6 +111,7 @@
   .seg .btn { flex: 1 1 0; padding: 0 6px; }
   /* 학습모드 탭은 한 줄(높이 44px)로 고정한다. "Daily Review"가 줄바꿈되면 53px로 커진다. */
   #seg-section .btn { white-space: nowrap; font-size: 16px; padding: 0 4px; }
+  #wrong-view .seg .btn { flex: 1 1 auto; white-space: nowrap; font-size: 16px; padding: 0 4px; }
   /* 홈 높이 통일: 선택 버튼·Day 선택·오답노트 보기 50px, 이어서 진행하기·시작하기 60px (상단 영작/플래시·다크 버튼 제외) */
   #home-view .seg .btn, #home-view .day-sel, #home-view .wrong-entry { min-height: 48px; }
   #home-view .start-row .btn { min-height: 58px; }
@@ -352,6 +353,7 @@
       <button class="btn" data-sec="vocab">단어</button>
       <button class="btn" data-sec="pattern">구문</button>
       <button class="btn" data-sec="review">Daily Review</button>
+      <button class="btn" data-sec="essential">필수암기표현</button>
     </div>
     <!-- 체크한 Day를 한꺼번에 풀기: 단어/구문 탭 바로 아래 -->
     <!-- 줄 구조는 Day 줄(체크박스 열 + 카드 열)과 같다: 체크박스는 Day 체크 열, 글자·버튼은 카드 열 -->
@@ -676,6 +678,7 @@
     });
   }
   function dayLabel(book) {
+    if (book === 'essential') return function () { return '필수암기표현'; };
     return function (d) {
       var t = book === 'class' && state.data.topics ? state.data.topics[pad(d)] : '';
       return 'Day ' + pad(d) + (t ? '. ' + t : '');
@@ -1243,8 +1246,17 @@
       b.classList.toggle('on', b.getAttribute('data-sec') === state.wrongSec);
     });
   }
+  // 오답 id 중 지금 목록에 있는 문항만 남긴다
+  function liveWrong(sec) {
+    var w = loadWrong()[sec] || {}, map = itemById(), out = {};
+    Object.keys(w).forEach(function (d) {
+      var ids = (w[d] || []).filter(function (id) { return !!map[id]; });
+      if (ids.length) out[d] = ids;
+    });
+    return out;
+  }
   function renderWrongDays() {
-    var sec = state.wrongSec, w = loadWrong()[sec] || {};
+    var sec = state.wrongSec, w = liveWrong(sec);
     var box = $('wrong-days');
     box.innerHTML = '';
     var days = Object.keys(w).filter(function (d) { return w[d] && w[d].length; })
@@ -1313,7 +1325,7 @@
   }
   // 체크한 Day 수와 문항 수로 풀기 버튼 상태를 맞춘다
   function updateWrongRun() {
-    var sec = state.wrongSec, w = loadWrong()[sec] || {};
+    var sec = state.wrongSec, w = liveWrong(sec);
     var boxes = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-pick'));
     var checked = boxes.filter(function (c) { return c.checked; });
     var n = checked.reduce(function (s, c) { return s + (w[c.value] || []).length; }, 0);
@@ -1396,7 +1408,7 @@
   function exportWrong() {
     var w = loadWrong(), map = itemById();
     var rows = [['구분', 'Day', '한글', '영어(정답)', '같은 뜻 표현']];
-    ['vocab', 'pattern', 'review'].forEach(function (sec) {
+    ['vocab', 'pattern', 'review', 'essential'].forEach(function (sec) {
       var byDay = w[sec] || {};
       Object.keys(byDay).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (d) {
         (byDay[d] || []).forEach(function (id) {
