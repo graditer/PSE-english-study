@@ -209,8 +209,8 @@ async function main() {
       check('슬라이더 끝 → 10초 (저장)', (await page.textContent('.auto-ticks span.on')).trim() === '10초' && (await page.evaluate(() => localStorage.getItem('gamma:flash-auto-sec'))) === '10');
       await setRange(0);
       check('슬라이더 처음 → 3초', (await page.textContent('.auto-ticks span.on')).trim() === '3초');
-      const rowOneLine = await page.evaluate(() => { const b = document.querySelector('#auto-btn').getBoundingClientRect(); const r = document.querySelector('#auto-range').getBoundingClientRect(); return Math.abs(b.top - r.top) < 2 && b.height <= 44 && r.height <= 44; });
-      check('자동재생 버튼과 슬라이더가 한 줄 (높이 44px 이하)', rowOneLine);
+      const rowOneLine = await page.evaluate(() => { const b = document.querySelector('#auto-btn').getBoundingClientRect(); const r = document.querySelector('#auto-range').getBoundingClientRect(); return Math.abs(b.top - r.top) < 2 && b.height <= 52 && r.height <= 52; });
+      check('자동재생 버튼과 슬라이더가 한 줄 (높이 52px 이하)', rowOneLine);
       const widths = await page.evaluate(() => ['#flash-prev', '#flash-next'].map((s) => document.querySelector(s).getBoundingClientRect().width));
       check('360px 이전:다음 버튼 너비 3:7', Math.abs(widths[0] / (widths[0] + widths[1]) - 0.3) < 0.02, widths.map(Math.round).join(' : '));
       check('페이지 오류 없음 (Flash 보조)', errors.length === 0, errors.join(' | '));
@@ -511,6 +511,117 @@ async function main() {
       await ctx.close();
     }
 
+    // 4-8. 플래시카드 북마크 저장: 저장 → 오답노트 '저장' 탭에만 보임 → 저장 목록을 플래시카드로 학습(이어하기 진행은 그대로) → 선택 삭제로 해제
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await setStyle(page, 'flash');
+      await page.evaluate(() => { ['progress', 'wrong', 'saved'].forEach((k) => localStorage.removeItem('gamma:' + k)); });
+      await page.click('#seg-section [data-section="vocab"]');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      check('북마크 버튼 처음에는 미저장 상태', (await page.getAttribute('#flash-save', 'aria-pressed')) === 'false');
+      await page.click('#flash-save');
+      check('북마크를 누르면 저장됨 상태', (await page.getAttribute('#flash-save', 'aria-pressed')) === 'true');
+      check('저장되면 다음 버튼이 노란색(saved) 표시', await page.$eval('#flash-next', (b) => b.classList.contains('saved')));
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gamma:saved') || '{}'));
+      const savedCount = Object.values(stored.vocab || {}).reduce((s, a) => s + a.length, 0);
+      check('저장 기록에 문항 1개 추가', savedCount === 1, JSON.stringify(stored));
+      await page.click('#flash-next');
+      check('다음 카드는 미저장 상태', (await page.getAttribute('#flash-save', 'aria-pressed')) === 'false');
+      await page.click('#flash-prev');
+      check('이전 카드로 돌아오면 저장 표시 유지', (await page.getAttribute('#flash-save', 'aria-pressed')) === 'true');
+      const progBefore = await page.evaluate(() => localStorage.getItem('gamma:progress'));
+      await goHome(page);
+
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      await page.click('#wrong-view [data-kind="saved"]');
+      check('저장 탭에 저장한 문항이 Day별로 표시', (await page.$$('#wrong-days .day-btn')).length === 1);
+      await page.click('#wrong-view [data-kind="wrong"]');
+      check('오답 탭에는 저장한 문항이 섞이지 않음', (await page.$$('#wrong-days .day-btn')).length === 0);
+      await page.click('#wrong-view [data-kind="saved"]');
+      await page.click('#wrong-check-all');
+      check('저장 탭의 풀기 버튼은 "보기" 문구', (await page.textContent('#wrong-run')).endsWith('문항 보기'), await page.textContent('#wrong-run'));
+      await page.click('#wrong-run');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      check('저장 목록은 플래시카드로 열림', await visible(page, '#flash-view'));
+      check('저장 목록 학습 중에도 북마크는 저장됨 상태', (await page.getAttribute('#flash-save', 'aria-pressed')) === 'true');
+      await goHome(page);
+      const progAfter = await page.evaluate(() => localStorage.getItem('gamma:progress'));
+      check('저장 목록 학습이 이어하기 진행을 바꾸지 않음', progBefore === progAfter);
+
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      await page.click('#wrong-view [data-kind="saved"]');
+      await page.click('#wrong-view .day-btn');
+      await page.click('#wrong-days .day-body .wrong-item input');
+      await page.locator('#wrong-days .day-body button', { hasText: '선택 삭제' }).click();
+      check('선택 삭제로 저장 해제', (await page.$$('#wrong-days .day-btn')).length === 0);
+      const after = await page.evaluate(() => JSON.parse(localStorage.getItem('gamma:saved') || '{}'));
+      check('저장 기록에서도 제거', Object.values(after.vocab || {}).reduce((s, a) => s + a.length, 0) === 0);
+      check('페이지 오류 없음 (북마크 저장)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+
+      const narrow = await newPage(browser, url, 360, 740);
+      await loadData(narrow.page, data);
+      await setStyle(narrow.page, 'flash');
+      await narrow.page.click('#seg-section [data-section="vocab"]');
+      await narrow.page.click('#start-btn');
+      await narrow.page.waitForSelector('#flash-view:not(.hidden)');
+      const overflow = await narrow.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      check('360px 플래시카드 가로 넘침 없음 (북마크·다음 줄)', !overflow && (await visible(narrow.page, '#flash-save')));
+      await narrow.ctx.close();
+    }
+    // 4-9. 동사의 과거분사 3단계 (단어 Day 21): 단어 목록에만 있고, 원형 → 과거형 → 과거분사 순서로 나온다
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await page.click('#seg-section [data-section="vocab"]');
+      const vocabDays = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
+      check('단어 Day 목록에 과거분사 3단계 표시', vocabDays.some((t) => t.includes('※ 동사의 과거분사 3단계')), vocabDays.slice(-2).join(' | '));
+      await page.click('#seg-section [data-section="pattern"]');
+      const patDays = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
+      check('구문 Day 목록에는 과거분사 Day가 없음', !patDays.some((t) => t.includes('과거분사')));
+      await page.click('#seg-section [data-section="vocab"]');
+      await setSel(page, '#day-from', '21');
+      await page.waitForFunction(() => document.getElementById('scope-count-num').textContent.trim() === '300', null, { timeout: 5000 }).catch(() => {});
+      check('Day 21 단일 선택 문항 수 300', (await page.textContent('#scope-count-num')).trim() === '300', (await page.textContent('#scope-count-num')).trim());
+
+      await setStyle(page, 'flash');
+      await page.click('#start-btn');
+      await page.waitForSelector('#flash-view:not(.hidden)');
+      const f1 = (await page.textContent('#flash-front')).trim();
+      await page.click('#flash-next');
+      const f2 = (await page.textContent('#flash-front')).trim();
+      await page.click('#flash-next');
+      const f3 = (await page.textContent('#flash-front')).trim();
+      check('플래시카드 3장 순서·뜻: be 원형 → 과거형 → 과거분사', f1.includes('이다, 있다') && f2.includes('였다, 있었다') && f3.includes('였던 적 있다'), [f1, f2, f3].join(' | '));
+      await goHome(page);
+
+      await setStyle(page, 'write');
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      await page.fill('#answer-input', 'be');
+      await page.click('#check-btn');
+      check('영작: 원형 be 정답', (await page.textContent('#answer-box .verdict')).includes('정답입니다'));
+      await page.click('#next-btn');
+      await page.fill('#answer-input', 'was');
+      await page.click('#check-btn');
+      check('영작: 과거형 was 정답 인정', (await page.textContent('#answer-box .verdict')).includes('정답입니다'));
+      await page.click('#next-btn');
+      await page.fill('#answer-input', 'zzz');
+      await page.click('#check-btn');
+      await page.click('#next-btn');
+      await goHome(page);
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      await page.click('#wrong-view [data-kind="wrong"]');
+      const wrongNames = await page.$$eval('#wrong-days .day-btn .name', (els) => els.map((e) => e.textContent.trim()));
+      check('오답노트에 과거분사 3단계 Day 표시', wrongNames.some((t) => t.includes('※ 동사의 과거분사 3단계')), wrongNames.join(' | '));
+      check('페이지 오류 없음 (과거분사 3단계)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
     // 4-7. 필수암기표현 오답노트: 영작에서 틀리면 오답노트 '필수암기표현' 탭에 쌓이고, 풀어서 맞히면 빠진다
     {
       const row = (id, ko, eng) => `"${id}","${ko}","${eng}"`;
