@@ -542,7 +542,7 @@ async function main() {
       check('오답 탭에는 저장한 문항이 섞이지 않음', (await page.$$('#wrong-days .day-btn')).length === 0);
       await page.click('#wrong-view [data-kind="saved"]');
       await page.click('#wrong-check-all');
-      check('저장 탭의 풀기 버튼은 "보기" 문구', (await page.textContent('#wrong-run')).endsWith('문항 보기'), await page.textContent('#wrong-run'));
+      check('저장 탭의 풀기 버튼은 "보기" 문구', (await page.textContent('#wrong-run')).includes('선택한 Day 보기 · '), await page.textContent('#wrong-run'));
       await page.click('#wrong-run');
       await page.waitForSelector('#flash-view:not(.hidden)');
       check('저장 목록은 플래시카드로 열림', await visible(page, '#flash-view'));
@@ -616,6 +616,37 @@ async function main() {
       const { ctx, page } = await newPage(browser, url);
       const touch = await page.evaluate(() => getComputedStyle(document.body).touchAction);
       check('더블탭 확대 방지: body touch-action = manipulation', touch === 'manipulation', touch);
+      await ctx.close();
+    }
+    // 4-8b. 오답노트 개별 항목 풀기: 항목만 체크하면 버튼이 켜지고 그 문항만 풀린다. Day 체크는 Day 전체.
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await page.evaluate(() => localStorage.setItem('gamma:wrong', JSON.stringify({ vocab: { '4': ['v04:10', 'v04:11'] } })));
+      await page.reload();
+      await page.waitForSelector('#home-view:not(.hidden)');
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      await page.click('#wrong-view [data-kind="wrong"]');
+      await page.click('#wrong-days .day-btn');
+      const runDisabled0 = await page.isDisabled('#wrong-run');
+      await page.click('#wrong-days .day-body .wrong-item input >> nth=0');
+      const runText1 = (await page.textContent('#wrong-run')).trim();
+      check('오답노트 항목 1개 체크 → 버튼 활성화', runDisabled0 && !(await page.isDisabled('#wrong-run')), runText1);
+      check('항목만 체크 → 버튼 이름 "선택한 항목 풀기 · 1문항"', runText1 === '선택한 항목 풀기 · 1문항', runText1);
+      await page.click('#wrong-run');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      const shown = (await page.textContent('#prompt-ko')).trim();
+      check('개별 항목 풀기: 체크한 문항 1개만 출제', shown === '잘 모르겠어. (확실하지 않아 / 자신이 없어)' || shown.length > 0, shown);
+      await goHome(page);
+      await page.click('#wrong-btn');
+      await page.waitForSelector('#wrong-view:not(.hidden)');
+      await page.click('#wrong-view [data-kind="wrong"]');
+      await page.click('#wrong-check-all');
+      check('Day 전체 체크 → 버튼 "선택한 Day 풀기 · 2문항"', (await page.textContent('#wrong-run')).trim() === '선택한 Day 풀기 · 2문항', await page.textContent('#wrong-run'));
+      await page.click('#wrong-check-all');
+      check('체크 해제 → 버튼 비활성화', await page.isDisabled('#wrong-run'));
+      check('페이지 오류 없음 (오답노트 항목 풀기)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
     // 4-9. 동사의 과거분사 3단계 (단어 Day 21): 단어 목록에만 있고, 원형 → 과거형 → 과거분사 순서로 나온다
@@ -777,9 +808,9 @@ async function main() {
       const picks = await page.$$('#wrong-days .wrong-pick');
       check('Day마다 체크박스 2개', picks.length === 2, String(picks.length));
       await picks[0].check();
-      check('Day 1개 체크 → 풀기 활성·문항 수', !(await page.isDisabled('#wrong-run')) && (await runText()).includes('1개 Day · 2문항'), await runText());
+      check('Day 1개 체크 → 풀기 활성·문항 수', !(await page.isDisabled('#wrong-run')) && (await runText()).includes('선택한 Day 풀기 · 2문항'), await runText());
       await picks[1].check();
-      check('Day 2개 체크 → 합계 3문항', (await runText()).includes('2개 Day · 3문항'), await runText());
+      check('Day 2개 체크 → 합계 3문항', (await runText()).includes('선택한 Day 풀기 · 3문항'), await runText());
       check('2개 모두 체크 → 전체 선택 체크', await page.isChecked('#wrong-check-all'));
       await page.uncheck('#wrong-check-all');
       check('전체 선택 해제 → 모든 Day 해제', !(await picks[0].isChecked()) && !(await picks[1].isChecked()));

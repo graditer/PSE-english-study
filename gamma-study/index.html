@@ -1302,16 +1302,18 @@
     renderFlashSave();
   });
   // 저장 목록은 플래시카드로만 본다. scope.saved로 표시해서 이어하기 진행과 섞이지 않게 한다
-  function startSavedStudy(sec, days) {
+  function startSavedStudy(sec, days, picks) {
     var w = loadSaved()[sec] || {}, ids = [];
     days.forEach(function (d) { ids = ids.concat(w[d] || []); });
+    (picks || []).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
     var map = itemById();
     var items = ids.map(function (id) { return map[id]; }).filter(Boolean);
     if (!items.length) return showWrong();
+    var dayList = pickDays(days, picks, map);
     state.items = items;
     state.idx = 0;
     state.correct = 0;
-    state.scope = { saved: true, sec: sec, days: days, day: days.join(','), style: 'flash' };
+    state.scope = { saved: true, sec: sec, days: days, picks: picks || [], day: dayList.join(','), style: 'flash' };
     startSession();
   }
   // 오답 / 저장 목록 중 지금 고른 쪽의 저장소
@@ -1466,16 +1468,24 @@
     updateWrongRun();
   }
   // 체크한 Day 수와 문항 수로 풀기 버튼 상태를 맞춘다
+  // Day 체크(전체)와 항목 체크(개별)를 함께 본다. 버튼 이름은 고른 종류에 따라 바뀐다.
   function updateWrongRun() {
     var sec = state.wrongSec, w = liveWrong(sec);
     var boxes = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-pick'));
-    var checked = boxes.filter(function (c) { return c.checked; });
-    var n = checked.reduce(function (s, c) { return s + (w[c.value] || []).length; }, 0);
+    var dayChecked = boxes.filter(function (c) { return c.checked; });
+    var itemChecked = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-item input:checked'));
+    var seen = {}, n = 0;
+    dayChecked.forEach(function (c) {
+      (w[c.value] || []).forEach(function (id) { if (!seen[id]) { seen[id] = true; n++; } });
+    });
+    itemChecked.forEach(function (c) { if (!seen[c.value]) { seen[c.value] = true; n++; } });
+    var hasDay = dayChecked.length > 0, hasItem = itemChecked.length > 0;
     var run = $('wrong-run');
-    run.disabled = !checked.length;
+    run.disabled = !(hasDay || hasItem);
     var verb = state.wrongKind === 'saved' ? '보기' : '풀기';
-    run.textContent = checked.length ? checked.length + '개 Day · ' + n + '문항 ' + verb : '선택한 Day ' + verb;
-    $('wrong-check-all').checked = boxes.length > 0 && checked.length === boxes.length;
+    var what = hasDay && hasItem ? '선택한 Day·항목' : (hasItem ? '선택한 항목' : '선택한 Day');
+    run.textContent = (hasDay || hasItem) ? what + ' ' + verb + ' · ' + n + '문항' : '선택한 Day ' + verb;
+    $('wrong-check-all').checked = boxes.length > 0 && dayChecked.length === boxes.length;
   }
   function buildWrongBody(body, sec, day) {
     var ids = (listStore(state.wrongKind)[sec] || {})[day] || [];
@@ -1489,6 +1499,7 @@
       var lab = document.createElement('label');
       var cb = document.createElement('input');
       cb.type = 'checkbox'; cb.value = id;
+      cb.addEventListener('change', updateWrongRun);
       lab.appendChild(cb);
       var txt = document.createElement('div');
       txt.className = 'txt';
@@ -1511,17 +1522,20 @@
     body.appendChild(actions);
   }
   // 선택한 Day들의 틀린 문항을 Day 순서대로 한 번에 푼다 (결과는 각 문항의 Day 목록에 반영)
-  function startWrongStudy(sec, days) {
+  // days: 체크한 Day(전체 문항), picks: 체크한 개별 문항 id
+  function startWrongStudy(sec, days, picks) {
     var w = loadWrong()[sec] || {};
     var ids = [];
     days.forEach(function (d) { ids = ids.concat(w[d] || []); });
+    (picks || []).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
     var map = itemById();
     var items = ids.map(function (id) { return map[id]; }).filter(Boolean);
     if (!items.length) return;
+    var dayList = pickDays(days, picks, map);
     state.items = items;
     state.idx = 0;
     state.correct = 0;
-    state.scope = { wrong: true, sec: sec, day: days.join(','), style: 'write' };
+    state.scope = { wrong: true, sec: sec, day: dayList.join(','), style: 'write' };
     showItem();
     setView('study-view');
   }
@@ -1588,10 +1602,19 @@
     var days = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-pick:checked'))
       .map(function (c) { return c.value; })
       .sort(function (a, b) { return Number(a) - Number(b); });
-    if (!days.length) return;
-    if (state.wrongKind === 'saved') startSavedStudy(state.wrongSec, days);
-    else startWrongStudy(state.wrongSec, days);
+    var picks = Array.prototype.slice.call(document.querySelectorAll('#wrong-days .wrong-item input:checked'))
+      .map(function (c) { return c.value; });
+    if (!days.length && !picks.length) return;
+    if (state.wrongKind === 'saved') startSavedStudy(state.wrongSec, days, picks);
+    else startWrongStudy(state.wrongSec, days, picks);
   });
+  // 풀이 범위에 든 Day 목록 (Day 체크 + 개별 문항의 Day), Day 순서
+  function pickDays(days, picks, map) {
+    var set = {};
+    days.forEach(function (d) { set[d] = true; });
+    (picks || []).forEach(function (id) { if (map[id]) set[String(map[id].day)] = true; });
+    return Object.keys(set).sort(function (a, b) { return Number(a) - Number(b); });
+  }
 
   function finish() {
     var s = state.scope || {};
@@ -1644,7 +1667,7 @@
     var s = state.scope;
     if (!s) return goHome();
     if (s.wrong) return showWrong();
-    if (s.saved) return startSavedStudy(s.sec, s.days);
+    if (s.saved) return startSavedStudy(s.sec, s.days, s.picks);
     state.items = buildPool();
     state.idx = 0; state.correct = 0;
     startSession();
