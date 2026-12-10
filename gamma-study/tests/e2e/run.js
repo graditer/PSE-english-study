@@ -573,6 +573,51 @@ async function main() {
       check('360px 플래시카드 가로 넘침 없음 (북마크·다음 줄)', !overflow && (await visible(narrow.page, '#flash-save')));
       await narrow.ctx.close();
     }
+    // 4-8. 영작 복수 정답 (Day 4 단어): still / yet 은 하나만 써도, 둘 다 써도 정답. 더블탭 확대 방지(touch-action).
+    {
+      // 학습 세션에서 목표 한글 문항을 찾아 한 번 답한다 (다른 문항은 틀리게 넘긴다)
+      async function answerKo(page, targetKo, typed) {
+        for (let k = 0; k < 80; k++) {
+          const ko = (await page.textContent('#prompt-ko')).trim();
+          if (ko === targetKo) {
+            await page.fill('#answer-input', typed);
+            await page.click('#check-btn');
+            const v = (await page.textContent('#answer-box')).trim();
+            return v;
+          }
+          await page.fill('#answer-input', 'zzz');
+          await page.click('#check-btn');
+          await page.click('#next-btn');
+        }
+        return null;
+      }
+      const cases = [
+        ['아직도, 그래도 / 아직', 'still', true],
+        ['아직도, 그래도 / 아직', 'yet', true],
+        ['아직도, 그래도 / 아직', 'still / yet', true],
+        ['아직도, 그래도 / 아직', 'still, yet', true],
+        ['아직도, 그래도 / 아직', 'still / sometimes', false],
+        ['동네', 'a town / a neighborhood', true],
+      ];
+      for (const [ko, typed, want] of cases) {
+        const { ctx, page, errors } = await newPage(browser, url);
+        await loadData(page, data);
+        await page.click('#seg-section [data-section="vocab"]');
+        await setSel(page, '#day-from', '4');
+        await setStyle(page, 'write');
+        await page.click('#start-btn');
+        await page.waitForSelector('#study-view:not(.hidden)');
+        const v = await answerKo(page, ko, typed);
+        const isOk = !!v && v.includes('정답입니다');
+        check(`영작 복수 정답: "${typed}" → ${want ? '정답' : '오답'}`, v !== null && isOk === want, v ? v.slice(0, 40) : 'ko 문항을 찾지 못함');
+        check(`페이지 오류 없음 (영작 복수 정답: "${typed}")`, errors.length === 0, errors.join(' | '));
+        await ctx.close();
+      }
+      const { ctx, page } = await newPage(browser, url);
+      const touch = await page.evaluate(() => getComputedStyle(document.body).touchAction);
+      check('더블탭 확대 방지: body touch-action = manipulation', touch === 'manipulation', touch);
+      await ctx.close();
+    }
     // 4-9. 동사의 과거분사 3단계 (단어 Day 21): 단어 목록에만 있고, 원형 → 과거형 → 과거분사 순서로 나온다
     {
       const { ctx, page, errors } = await newPage(browser, url);

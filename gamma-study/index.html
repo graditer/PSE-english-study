@@ -24,6 +24,8 @@
 
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; height: 100%; --gap: clamp(8px, 1.2vh, 18px); }
+  /* 더블탭 확대·축소만 막는다 (두 손가락 핀치 확대는 유지) */
+  html, body, button, input, textarea, select, a { touch-action: manipulation; }
   body { margin: 0; min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.5; }
   /* 휴대폰 기준(아이폰 15 이후 393×852, 갤럭시 S 시리즈 360~430폭): 폭은 화면에 맞추고 노치·하단 안전 영역을 피한다 */
   main { box-sizing: border-box; width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto;
@@ -528,7 +530,36 @@
         return answers.some(function (a) { return containsInOrder(uw, a.split(' ')); });
       });
     }
-    return inputs.some(function (u) { return answers.indexOf(u) !== -1; });
+    if (inputs.some(function (u) { return answers.indexOf(u) !== -1; })) return true;
+    // 단어 항목의 정답이 둘 이상이면(예: still / yet), 그중 하나만 써도, 둘 다 써도 맞다.
+    if (item.kind === 'vocab' && (item.answers || []).length >= 2) {
+      var seen = {}, cands = [];
+      answers.forEach(function (a) {
+        if (a && !seen[a]) { seen[a] = true; cands.push(a.split(' ')); }
+      });
+      return inputs.some(function (u) { return coversAllAnswers(u.split(' '), cands); });
+    }
+    return false;
+  }
+  // 입력 단어열이 정답 후보들(각각 한 번씩, 순서 무관)을 빠짐없이 이어 붙인 것인지 본다.
+  function coversAllAnswers(words, candidates) {
+    var used = candidates.map(function () { return false; });
+    function go(pos) {
+      if (pos === words.length) return true;
+      for (var c = 0; c < candidates.length; c++) {
+        if (used[c]) continue;
+        var aw = candidates[c];
+        if (!aw.length || pos + aw.length > words.length) continue;
+        var ok = true;
+        for (var t = 0; t < aw.length; t++) { if (words[pos + t] !== aw[t]) { ok = false; break; } }
+        if (!ok) continue;
+        used[c] = true;
+        if (go(pos + aw.length)) return true;
+        used[c] = false;
+      }
+      return false;
+    }
+    return words.length > 0 && go(0);
   }
 
   // ---- 상태 ----
