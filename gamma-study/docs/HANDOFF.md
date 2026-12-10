@@ -1,7 +1,7 @@
 # 인수인계 — gamma-study (PSE - The Gamma Study)
 
 새 대화를 시작하거나 맥락이 줄어든 뒤에는 이 문서를 먼저 읽는다. 확정된 결정과 남은 작업의 원본 기록이다.
-(마지막 갱신: 2026-12-07)
+(마지막 갱신: 2026-12-10)
 
 ## 1. 프로젝트 개요
 - 위치: `PSE-english-study/gamma-study/` (저장소 `graditer/PSE-english-study`, Public, GitHub Pages)
@@ -12,12 +12,12 @@
 - 배포 주소: `https://graditer.github.io/PSE-english-study/gamma-study/` (온보딩: `.../onboarding.html`)
 
 ## 2. 데이터 현황
-- 총 1,860개 문항: 단어 647, 느낌표현 27, Expressions 69 (2026-12-02 추가), 구문 ① 108, 구문 ② 466, 구문 ③ 81, 대화 360, Daily Review 102 (2026-12-04: 두 줄 문장 5개 분리). 느낌표현과 Expressions는 단어 학습모드 안에 있다.
+- 총 2,018개 문항 (2026-12-10, 교재 구문 누락 보충 후): 단어 647, 느낌표현 27, Expressions 87, 구문 ① 108, 구문 ② 606, 구문 ③ 81, 대화 360, Daily Review 102 (class 1,916 + review 102). 느낌표현과 Expressions는 단어 학습모드 안에 있다.
 - 단어 647 중 300개는 **Day 21 "※ 동사의 과거분사 3단계"** (2026-12-07): 교재 p.29 불규칙 동사 100개 × 3장(원형·과거형·과거분사, `group: ppNNN`). 한글 뜻은 생성본이고 사용자 검수 대기.
 - Daily Review 한글 (2026-12-07): 구문 원문과 영어가 같은 78개는 구문 해석으로 교체, 나머지 20개는 사용자 지정 문구로 수정. `note`에 날짜별 이전 값을 남겼다.
 - 자세한 형식과 정답 규칙은 `docs/DATA-FORMAT.md`.
 - 제가 만든 한글(`source: generated`)은 사용자 검수를 거쳐 그대로 쓴다.
-- Lincoln's Class / Lincoln's Materials 페이지와 L 시리즈(듣기 빈칸)는 제외 확정.
+- 교재 데이터 범위 (2026-12-10 사용자 결정): **Dale's Class 페이지의 구문 표현은 전부 넣는다** (번호 문장, 대화, Expressions, `think (that)`·`If`·`be going to`·`will`·`make sure` 등 문법 표 예문). **넣지 않는다**: Delta Review, Mixing Challenge, Written Homework(연습 문제), Lincoln's Class 페이지, L 시리즈(듣기 빈칸).
 
 ## 3. 현재 화면과 기능 (확정)
 
@@ -133,6 +133,14 @@
 - 2026-12-07 (Daily Review 한글): 구문 원문과 영어가 같은 Review 78개 항목의 한글을 구문 해석으로 교체. 나머지 20개는 사용자 검수 문구로 수정 (괄호 표기 유지).
 - 2026-12-07 (배포): 커밋 `4d8b0f4`을 `main`에 push. 데이터 파일은 커밋하지 않았다. 기기에서 "데이터 다시 불러오기"를 해야 Day 21과 새 한글 뜻이 반영된다.
 - 2026-12-04 (필수암기표현 오답노트): 영작에서 틀린 필수암기표현은 오답노트 "필수암기표현" 탭에 쌓인다 (Day 구분 없이 한 묶음). 오답 목록은 현재 시트에 있는 문항만 센다 (시트에서 지워진 표현은 숨김). 시트에 새 표현이 추가되면 다음 오답노트 열람 때 반영된다. 플래시카드는 기록하지 않는다 (기존 규칙).
+
+- 2026-12-10 (교재 구문 누락 보충): 사용자 요청으로 교재 PDF(GM2 Class Materials)의 Dale's Class 구문과 Daily 대화를 Day 1~20 전체와 대조해 빠진 항목을 `private-data/gamma-data.json`에 넣었다 (1,860 → 2,018). 추가 위치는 교재 순서를 따르고, 기존 id는 바꾸지 않았다. 새 항목은 `s06:044b`처럼 `a`·`b` 접미사 id로 넣었다 (진행·오답 키 보존).
+  - 추가 내역: Day 6 누락 문장 4개 + `(The) spring or (the) fall?` 단독 항목 1개 (이전 세션), Day 8 누락 11개 (이전 세션), Day 9 누락 3개, Day 11 누락 4개, Day 12 누락 9개, Day 13 누락 약 20개, Day 14 누락 15개(think (that) 1~10, 영화 대화, know (that) 1개), Day 15 누락 19개, Day 16 누락 16개, Day 17 누락 4개, Day 18 누락 10개, Day 19 `If` 11·12번과 `When I was…` 연습 18개, Day 20 38·39번, Day 2 누락 3개, Day 3 `be going to`·`will` 표 누락 8개, Day 7 `make sure` 예문 8개(한글은 제작 생성본, `generated: true`).
+  - 생성 한글: Day 7 `make sure` 8개만 교재에 한글이 없어서 `generated`로 표시했다. 사용자 검수 필요.
+  - 제외 확인: Delta Review, Mixing Challenge, Written Homework, Lincoln's Class 구간은 넣지 않았다.
+  - 자동 대조(`dale_match` 방식, 앞 4단어 일치)로 Day 1~20 미매칭을 확인했다. 대괄호·괄호가 섞인 표 예문은 완벽하지 않을 수 있어 Day 13 `dl13:07/08` 대사 등은 아직 확인하지 않았다.
+  - E2E 186/186 통과 (데이터 변경 후).
+  - 데이터 파일은 git에 들어가지 않는다. 기기에서 "데이터 다시 불러오기"를 해야 반영된다.
 
 ## 9. 작업 방식 (사용자 선호)
 - 한국어로 소통.

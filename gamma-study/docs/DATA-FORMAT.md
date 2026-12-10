@@ -100,7 +100,8 @@
 - `book: class`, `source: original`. 영어·한글은 교재 원문 그대로 둔다.
 - 채점은 느낌표현과 같다: `req`(필수 단어 묶음, 순서대로). `answers`는 `[en]`으로 표시용만 둔다.
 - 단어 학습모드 안에서 같은 Day의 **느낌표현 → Expressions → 단어** 순으로 출제한다. 영작·플래시카드 모두 사용.
-- 제외: Expressions 박스 밖의 문법 표(Tense Review, be going to, think (that) 등)와 `If` 예문 표.
+- 포함 (2026-12-10 사용자 결정): Dale's Class의 구문 표현 전체. `think (that)`, `If` 예문, `be going to`·`will` 표 등 문법 표도 넣는다.
+- 제외 (2026-12-10 사용자 결정): Delta Review, Mixing Challenge, Written Homework(연습 문제), Lincoln's Class 페이지, L 시리즈(듣기).
 - `S + V ↗?`(Day 03, ~라고?)는 `req: []`로 둔다. 빈 `req`는 **아무 입력이나 맞는 것**으로 채점한다 (빈 칸만 아니면 맞음).
 - 개수: 69개 (블록별 1~11개).
 
