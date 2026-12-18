@@ -90,6 +90,7 @@
 | dialogue (대화) | 360 | 172개 대화의 턴. Dale's Class 페이지만 사용 |
 | review (Daily Review) | 102 | 굵은 글씨 기준 18 Day, Day 1~9·11~19. 두 줄 문장 5개를 나눠 97→102 (2026-12-04) |
 | **합계** | **1,860** | `source: "generated"` 포함 (2026-12-07 기준) |
+| (추가) 구문 Oral Test | +200 → 2,218 | 2026-12-18. 구문 Day 21, `id o21:001`~`o21:200`, `kind: sentence`. 아래 "Oral Test" 참고 |
 
 `answers_mode: "ordered_words"` 항목은 57개입니다.
 
@@ -116,6 +117,13 @@
 ## 학습주제
 
 - `private-data/gamma-data.json`의 `topics`에 Day별 학습주제(원문)를 둔다. 설정 화면의 Day 선택 목록에 표시하는 용도다.
+- 같은 Day 번호라도 섹션마다 이름이 다르면 `topics_by_section.<섹션>.<Day>`에 둔다 (예: `pattern.21` = "Oral Test Sentences for Gamma 200"). 이 값이 있으면 `topics`보다 우선한다. 단어 Day 21(과거분사)과 구문 Day 21(Oral Test)이 그 예다.
+
+## Oral Test (구문 Day 21, 2026-12-18)
+- 출처: `Oral Test for Gamma (2026년 12월) 200문장 (학생용).pdf` → `source.oral`.
+- 번호 1~200, `id o21:NNN`, `kind: sentence`, `book: class`, `day: 21`, `source: original`. 한글·영문은 PDF 원문 그대로.
+- 정답: `[A / B]` 선택지와 `(guys)` 같은 선택 단어는 모두 펼쳐 `answers`에 넣는다. 괄호 대체 영문(197, 198번)과 두 줄 영문(156, 175번)도 정답으로 넣는다.
+- 줄바꿈 때문에 추출이 어긋난 7개(67, 79, 141, 156, 175, 197, 198)는 `note`에 보정 내역을 적었다.
 - 학습 중 힌트는 제공하지 않는다 (효과가 없어 제거).
 
 ## 발음기호 (`ipa`, 단어만)

@@ -649,6 +649,41 @@ async function main() {
       check('페이지 오류 없음 (오답노트 항목 풀기)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 4-8c. Oral Test 200문장: 구문 Day 21 (단어 Day 21과 별개). 이름·문항 수·복수 정답 채점
+    {
+      const { ctx, page, errors } = await newPage(browser, url);
+      await loadData(page, data);
+      await page.click('#seg-section [data-section="pattern"]');
+      const patDays = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
+      check('구문 Day 21 이름 Oral Test', patDays.some((t) => t.includes('Day 21. Oral Test Sentences for Gamma 200')), patDays.slice(-2).join(' | '));
+      await page.click('#seg-section [data-section="vocab"]');
+      const vocabDays2 = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
+      check('단어 Day 21 이름은 그대로 (과거분사)', vocabDays2.some((t) => t.includes('※ 동사의 과거분사 3단계')) && !vocabDays2.some((t) => t.includes('Oral Test')));
+      await page.click('#seg-section [data-section="pattern"]');
+      await setSel(page, '#day-from', '21');
+      await page.waitForFunction(() => document.getElementById('scope-count-num').textContent.trim() === '200', null, { timeout: 5000 }).catch(() => {});
+      check('구문 Day 21 단일 선택 문항 수 200', (await page.textContent('#scope-count-num')).trim() === '200', (await page.textContent('#scope-count-num')).trim());
+      await setStyle(page, 'write');
+      await page.click('#start-btn');
+      await page.waitForSelector('#study-view:not(.hidden)');
+      const target = { ko: '네 커피 한 모금 마셔도 돼?', typed: 'Could I take a sip of your coffee' };
+      let verdict = null;
+      for (let k = 0; k < 220 && verdict === null; k++) {
+        const ko = (await page.textContent('#prompt-ko')).trim();
+        if (ko === target.ko) {
+          await page.fill('#answer-input', target.typed);
+          await page.click('#check-btn');
+          verdict = (await page.textContent('#answer-box')).trim();
+          break;
+        }
+        await page.fill('#answer-input', 'zzz');
+        await page.click('#check-btn');
+        await page.click('#next-btn');
+      }
+      check('Oral 20번 have/take 복수 형태 중 take 정답 인정', verdict !== null && verdict.includes('정답'), verdict);
+      check('페이지 오류 없음 (Oral Test)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
     // 4-9. 동사의 과거분사 3단계 (단어 Day 21): 단어 목록에만 있고, 원형 → 과거형 → 과거분사 순서로 나온다
     {
       const { ctx, page, errors } = await newPage(browser, url);

@@ -739,10 +739,13 @@
       sel.appendChild(o);
     });
   }
-  function dayLabel(book) {
+  // sec: 학습 섹션(vocab/pattern/...). topics_by_section[sec]에 이름이 있으면 그 이름을 쓴다 (구문 Day 21 Oral Test 등).
+  function dayLabel(book, sec) {
     if (book === 'essential') return function () { return '필수암기표현'; };
+    var byS = state.data.topics_by_section && sec ? state.data.topics_by_section[sec] : null;
     return function (d) {
-      var t = book === 'class' && state.data.topics ? state.data.topics[pad(d)] : '';
+      var t = byS && byS[pad(d)] ? byS[pad(d)]
+        : (book === 'class' && state.data.topics ? state.data.topics[pad(d)] : '');
       return 'Day ' + pad(d) + (t ? '. ' + t : '');
     };
   }
@@ -917,7 +920,7 @@
     var m = MODES[modeKey];
     state.mode = modeKey;
     var days = dayOptions(m.book, m.kinds);
-    var lf = dayLabel(m.book);
+    var lf = dayLabel(m.book, modeKey);
     // 사용자가 정한 기간은 학습모드를 바꿔도 유지한다. 새 목록에 없는 Day만 가장 가까운 Day로 옮긴다.
     var from = nearestDay(days, $('day-from').value);
     var to = nearestDay(days, $('day-to').value);
@@ -1413,7 +1416,7 @@
       updateWrongRun();
       return;
     }
-    var lf = dayLabel(SECTION_BOOK[sec]);
+    var lf = dayLabel(SECTION_BOOK[sec], sec);
     days.forEach(function (d) {
       var wrap = document.createElement('div');
       wrap.className = 'wrong-day';
