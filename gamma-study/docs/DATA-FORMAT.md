@@ -117,7 +117,7 @@
 ## 학습주제
 
 - `private-data/gamma-data.json`의 `topics`에 Day별 학습주제(원문)를 둔다. 설정 화면의 Day 선택 목록에 표시하는 용도다.
-- 같은 Day 번호라도 섹션마다 이름이 다르면 `topics_by_section.<섹션>.<Day>`에 둔다 (예: `pattern.21` = "Oral Test Sentences for Gamma 200"). 이 값이 있으면 `topics`보다 우선한다. 단어 Day 21(과거분사)과 구문 Day 21(Oral Test)이 그 예다.
+- 같은 Day 번호라도 섹션마다 이름이 다르면 `topics_by_section.<섹션>.<Day>`에 둔다 (예: `pattern.21` = "Oral Test Sentences 200"). 이 값이 있으면 `topics`보다 우선한다. 단어 Day 21(과거분사)과 구문 Day 21(Oral Test)이 그 예다.
 
 ## Oral Test (구문 Day 21, 2026-12-18)
 - 출처: `Oral Test for Gamma (2026년 12월) 200문장 (학생용).pdf` → `source.oral`.

@@ -655,7 +655,7 @@ async function main() {
       await loadData(page, data);
       await page.click('#seg-section [data-section="pattern"]');
       const patDays = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
-      check('구문 Day 21 이름 Oral Test', patDays.some((t) => t.includes('Day 21. Oral Test Sentences for Gamma 200')), patDays.slice(-2).join(' | '));
+      check('구문 Day 21 이름 Oral Test', patDays.some((t) => t.includes('Day 21. Oral Test Sentences 200')), patDays.slice(-2).join(' | '));
       await page.click('#seg-section [data-section="vocab"]');
       const vocabDays2 = await page.$$eval('#day-from option', (els) => els.map((e) => e.textContent));
       check('단어 Day 21 이름은 그대로 (과거분사)', vocabDays2.some((t) => t.includes('※ 동사의 과거분사 3단계')) && !vocabDays2.some((t) => t.includes('Oral Test')));
